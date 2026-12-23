@@ -1,0 +1,315 @@
+ :root { --bg:#f4f4f4; --card:#ffffff; --text:#333; --primary:#007bff; --header:#2c3e50; --border:#ddd; }
+        body[data-theme="light-blue"] { --bg:#f4f7fb; --card:#fff; --text:#293746; --primary:#1976d2; --header:#24476a; --border:#d5e0ec; }
+        body[data-theme="light-green"] { --bg:#f1f7f2; --card:#fff; --text:#293b30; --primary:#25834a; --header:#24563a; --border:#d3e4d7; }
+        body[data-theme="light-cream"] { --bg:#f7f1e5; --card:#fffaf0; --text:#463b2c; --primary:#9a6a27; --header:#695034; --border:#e5d8c3; }
+        body[data-theme="dark-blue"] { --bg:#101923; --card:#1b2938; --text:#e1eaf3; --primary:#63a9f5; --header:#0a1725; --border:#34485d; }
+        body[data-theme="dark-green"] { --bg:#111c17; --card:#1d2b23; --text:#e0eee5; --primary:#70c995; --header:#10251a; --border:#354c3d; }
+        body[data-theme="dark-purple"] { --bg:#191522; --card:#282136; --text:#eee7f8; --primary:#bd91f2; --header:#21152f; --border:#493b5b; }
+        body.dark { color-scheme:dark; }
+        body:not(.dark) { color-scheme:light; }
+        body { font-family: Arial, sans-serif; padding: 15px; padding-top: 50px; padding-bottom: 125px; background: var(--bg); color: var(--text); transition: background .3s, color .3s; }
+        /* Pembaca tetap dapat digulir saat terjemahan masih diproses. */
+        html, body { min-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        body { touch-action: pan-y; }
+        #swipeArea { touch-action: pan-y; overscroll-behavior-y: contain; }
+        .hadis-block, .translation { touch-action: pan-y; }
+
+        h2 { text-align: center; color: var(--header); margin-top: 0; margin-bottom: 20px;}
+
+        /* HEADER KITAB AKTIF GLOBAL (FIXED) */
+        #globalKitabHeader {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
+            background: var(--header); color: white;
+            padding: 6px 12px; text-align: center;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            display: none;
+            font-size: 14px; font-weight: bold;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        /* Header bab selalu menempel tepat di bawah nama kitab.
+           Ruang baca diatur dari JS agar hadis pertama tidak tertutup. */
+        #babHeader {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 9998;
+            box-sizing: border-box; width: 100%;
+            background: var(--header); color: white;
+            padding: 5px 12px 6px; text-align: center;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: none; margin: 0;
+            flex-direction: column;
+        }
+        #babHeader .header-ar { font-size: 18px; font-weight: bold; margin-bottom: 0; font-family: 'Traditional Arabic', serif;}
+        #babHeader .header-id { font-size: 14px; color: #ddd; font-weight: normal;}
+
+        .card { background: var(--card); padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 15px; }
+        input[type="file"], input[type="number"], input[type="text"] { display: block; margin-bottom: 10px; width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg); color: var(--text); box-sizing: border-box; }
+
+        button { padding: 12px; background: var(--primary); color: white; border: none; border-radius: 5px; cursor: pointer; width: 100%; font-size: 14px; margin-bottom: 8px; font-weight: bold;}
+        button:hover { filter: brightness(0.9); }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+
+
+        /* Navigasi Back/Forward selalu di bawah, tidak menutupi judul bab. */
+        .app-nav-controls {
+            position: fixed; left: 50%; bottom: env(safe-area-inset-bottom);
+            transform: translateX(-50%); z-index: 2500; display: flex; gap: 8px;
+            width: min(520px, calc(100% - 16px)); box-sizing: border-box;
+            background: var(--card); padding: 4px; border: 1px solid var(--border);
+            border-radius: 28px; box-shadow: 0 2px 10px rgba(0,0,0,.22);
+        }
+        .app-nav-controls button {
+            flex: 1 1 25%; min-width: 0; width: 25%; margin: 0; padding: 7px 3px; font-size: 11px;
+            border-radius: 18px; white-space: nowrap;
+        }
+        #appNavBack { background: #6c757d; }
+        #appNavForward { background: #198754; }
+        #pagePrev { background:#6f42c1; }
+        #pageNext { background:#17a2b8; }
+        .app-nav-controls button:disabled { opacity:.4; cursor:default; }
+        .reader-nav-only { display:none; }
+        .last-read-panel { background:var(--bg); border:1px solid var(--primary); border-radius:8px; padding:12px; margin:12px 0 16px; text-align:center; }
+        .last-read-info { font-size:13px; font-weight:bold; margin-bottom:9px; color:var(--text); line-height:1.5; }
+        .btn-resume { background:#198754; margin:0 0 7px; }
+        .last-read-hint { font-size:12px; color:#888; line-height:1.4; }
+
+        .btn-search { background: #6f42c1; }
+        .btn-danger { background: #dc3545; border: 2px dashed #ffcccc; margin-top: 15px;}
+        .btn-theme { background: #6c757d; }
+        .btn-export { background: #20c997; }
+
+        .bab-btn { background: var(--bg); color: var(--text); border: 1px solid var(--border); text-align: right; padding: 12px; margin-bottom: 8px; display: flex; flex-direction: column; align-items: flex-end; border-radius: 5px; gap: 5px; width: 100%;}
+        .bab-btn:hover { border-color: var(--primary);}
+        .bab-ar { font-size: 20px; direction: rtl; font-family: 'Traditional Arabic', serif; }
+        .bab-id { font-size: 13px; color: var(--primary); direction: ltr; text-align: left; width: 100%; border-top: 1px dashed var(--border); padding-top: 5px; margin-top: 5px;}
+
+        .info-hadis { font-size: 11px; color: #666; background: #e9ecef; padding: 3px 8px; border-radius: 10px; display: inline-block; margin-top: 5px;}
+        body.dark .info-hadis { background: #333; color: #bbb; }
+
+        .hadis-block { border-bottom: 2px solid var(--border); padding-bottom: 20px; margin-bottom: 20px; background: var(--card); transition: 0.3s;}
+        .hadis-block.active-reading { border: 2px solid #28a745; padding: 15px; border-radius: 8px; box-shadow: 0 0 10px rgba(40,167,69,0.2);}
+
+
+        .reader-subheading {
+            direction: rtl; text-align: right; font-family: 'Traditional Arabic', serif;
+            font-size: 20px; font-weight: bold; color: var(--primary);
+            background: var(--bg); border-right: 4px solid var(--primary);
+            border-radius: 6px; padding: 10px 12px; margin: 18px 0 12px;
+            line-height: 1.7;
+        }
+
+        .reader-subheading.active-reading-heading {
+            outline: 2px solid #28a745; outline-offset: 2px;
+            box-shadow: 0 0 10px rgba(40,167,69,0.22);
+        }
+        #babHeader.active-reading-heading {
+            outline: 2px solid #28a745; outline-offset: 3px;
+            border-radius: 6px;
+        }
+
+        .reader-subheading-id {
+            direction: ltr; text-align: left; font-family: inherit;
+            font-size: 14px; font-weight: normal; color: var(--text);
+            margin-top: 4px; line-height: 1.5;
+        }
+
+        .hadis-number { font-size: 13px; font-weight: bold; color: #dc3545; margin-bottom: 5px; display: block; }
+
+        .arabic { font-size: 27px; text-align: right; direction: rtl; margin-bottom: 15px; color: var(--text); line-height: 1.6; font-family: 'Traditional Arabic', serif; }
+        .translation { font-size: 15px; color: var(--text); margin-bottom: 15px; line-height: 1.6; background: rgba(0,123,255,0.08); padding: 15px; border-radius: 5px; border-left: 5px solid var(--primary);}
+        .translation.error { background: rgba(220,53,69,0.1); border-left-color: #dc3545; }
+
+        .settings-row { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;}
+        .setting-box { flex: 1; min-width: 140px; background: #fff3cd; padding: 10px; border-radius: 5px; border: 1px solid #ffeeba; color: #856404;}
+        body.dark .setting-box { background: #2a2410; border-color: #4a3f10; color: #e0d08a;}
+        .setting-box label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 5px;}
+        .setting-box select, .setting-box input { width: 100%; padding: 8px; border-radius: 5px; border: 1px solid var(--border); font-size: 14px; box-sizing: border-box; background: var(--card); color: var(--text);}
+
+        .control-panel { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;}
+        .btn-play-all { background: #17a2b8; flex: 1; min-width: 120px;}
+
+        /* === UI AUDIO PLAYER BARU === */
+        .audio-player {
+            display: none; position: fixed; bottom: 0; left: 0; right: 0;
+            background: var(--header); color: white;
+            padding: 4px 10px 5px 10px;
+            border-radius: 10px 10px 0 0;
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.3);
+            z-index: 1000; flex-direction: column;
+        }
+        .audio-player .top-info { display: flex; justify-content: flex-end; font-size: 9px; color: #bbb; margin-bottom: 0;}
+        
+        /* Slider Seek Bar */
+        #seekSlider { 
+            width: 100%; -webkit-appearance: none; background: transparent; margin: 0; 
+            height: 12px; cursor: pointer; 
+        }
+        #seekSlider::-webkit-slider-runnable-track { width: 100%; height: 6px; background: rgba(255,255,255,0.3); border-radius: 3px; }
+        #seekSlider::-webkit-slider-thumb { -webkit-appearance: none; height: 12px; width: 12px; border-radius: 50%; background: #28a745; margin-top: -3px; box-shadow: 0 0 5px rgba(0,0,0,0.5); }
+        #seekSlider::-moz-range-track { width: 100%; height: 6px; background: rgba(255,255,255,0.3); border-radius: 3px; }
+        #seekSlider::-moz-range-thumb { height: 12px; width: 12px; border-radius: 50%; background: #28a745; border: none; box-shadow: 0 0 5px rgba(0,0,0,0.5); }
+
+        .player-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 0; padding: 0 5px;}
+        .player-btn { background: transparent; color: white; border: none; font-size: 18px; cursor: pointer; width: auto; margin: 0; padding: 5px; display: flex; justify-content: center; align-items: center; transition: 0.2s;}
+        .player-btn:hover { color: #28a745; transform: scale(1.1); }
+        .player-btn.play-pause { font-size: 23px; color: #28a745; }
+        .player-btn.stop { color: #dc3545; font-size: 17px;}
+        .player-btn.skip { font-size: 16px; font-weight: bold; display: flex; flex-direction: column; align-items: center;}
+        .player-btn.skip small { font-size: 8px; font-weight: normal; margin-top: -2px;}
+
+        #output { display: none; }
+        .status { font-size: 13px; color: var(--text); text-align: center; margin-bottom: 10px; font-weight: bold;}
+
+        .btn-baca { background: #28a745; font-size: 14px; padding: 10px; width: auto; border-radius: 5px; display: inline-flex; justify-content: center; align-items: center; gap: 8px;}
+        .btn-baca:hover { background: #218838; }
+        .btn-baca.active-translation-ready { outline: 3px solid #28a745; outline-offset: 3px; box-shadow: 0 0 12px rgba(40,167,69,0.35); }
+
+        .back-btn { background: #6c757d; margin-bottom: 15px; width: auto; padding: 8px 15px; font-size: 14px;}
+
+
+        .top-actions { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap;}
+        .top-actions button { flex: 1; min-width: 100px; margin: 0; padding: 10px; font-size: 13px;}
+
+        #toast { position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 13px; opacity: 0; transition: opacity .3s; z-index: 2000; pointer-events: none;}
+        #toast.show { opacity: 1; }
+
+        #modeInfo { margin-bottom:12px; background: var(--bg); padding:8px 12px; border-radius:5px; border:1px solid var(--border); font-size:12px; }
+
+        .search-box { margin-bottom: 15px; background: var(--bg); padding: 10px; border-radius: 5px; border: 1px solid var(--border); }
+
+        .page-mode-box { margin-bottom:10px; background:var(--bg); padding:8px; border-radius:5px; font-size:12px; border:1px solid var(--border); }
+
+        #storageInfo { margin-top:10px; font-size:12px; color:#888; text-align:center; }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Penanda kitab terakhir dipilih pada halaman utama */
+.kitab-terakhir-dipilih { border: 2px solid var(--primary) !important; background: color-mix(in srgb, var(--primary) 10%, var(--bg)) !important; position: relative; }
+.kitab-terakhir-dipilih::before { content: '✓ KITAB TERAKHIR DIBACA'; align-self: flex-start; color: var(--primary); font-size: 10px; font-weight: 800; letter-spacing: .3px; }
+
+/* Tampilan padat agar ruang baca kitab lebih luas. */
+#voiceSection:empty { display:none; }
+#babHeader .header-id { margin-top:0; line-height:1.15; }
+
+/* v10.16: aksara Arab pada judul dan daftar hasil IslamHouse lebih mudah dibaca */
+#ihSuggestions [dir=rtl], #ihResults [dir=rtl] { font-size:19px; line-height:1.9; }
+#ihSearch { font-size:16px; }
+
+/* Kamus pelafalan TTS yang dapat dikelola pengguna */
+.tts-dict-card{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)}
+.tts-dict-card h4{margin:0 0 6px;font-size:15px}.tts-dict-card p{font-size:12px;line-height:1.5;color:var(--text);opacity:.8}
+.tts-dict-grid{display:grid;grid-template-columns:1fr;gap:8px}.tts-dict-grid label{font-size:12px;font-weight:bold}.tts-dict-grid input{margin:5px 0 0;width:100%;box-sizing:border-box;padding:9px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text)}
+.tts-dict-actions{display:flex;gap:8px;margin-top:8px}.tts-dict-actions button{margin:0;flex:1;padding:9px}.tts-dict-row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--border);font-size:12px}.tts-dict-row span{min-width:0;overflow-wrap:anywhere}.tts-dict-row button{width:auto;min-width:64px;margin:0;padding:6px;font-size:11px;background:#b45309}
+#ttsDictStatus{font-size:12px;margin:7px 0;color:var(--primary)}
+@media(min-width:700px){.tts-dict-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Kamus koreksi pelafalan TTS */
+.tts-dict-grid-new{grid-template-columns:1fr 1fr}.tts-letter-panel{margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:8px}.tts-letter-panel>p{margin:4px 0 9px}.tts-letter-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:7px 0}.tts-letter-group strong{min-width:28px;font-size:15px}.tts-letter-group button{margin:0;padding:6px 9px;background:#475569;font-size:12px}.tts-letter-group button:active{transform:scale(.96)}#ttsDictStatus{font-size:12px;margin:8px 0;color:var(--text)}
+@media(max-width:520px){.tts-dict-grid-new{grid-template-columns:1fr}.tts-dict-actions{flex-wrap:wrap}.tts-dict-actions button{min-width:42%}}
+
+/* v10.31: papan padanan TTS ringkas, mengambang di sisi kanan */
+.tts-speak-row{display:flex;align-items:stretch;gap:6px;margin-top:5px}
+.tts-speak-row textarea{display:block;flex:1;min-width:0;box-sizing:border-box;height:37px;min-height:37px;max-height:118px;resize:none;overflow-y:hidden;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);font:inherit;font-size:13px;line-height:19px}
+.tts-speak-row textarea.expanded{height:96px;max-height:118px;overflow-y:auto}
+.tts-test-btn{flex:0 0 42px;width:42px;margin:0;padding:5px;background:#0f766e;font-size:16px}
+.tts-letter-panel[hidden]{display:none!important}
+.tts-letter-panel{position:fixed;z-index:9999;right:8px;bottom:8px;width:min(54vw,340px);max-height:42dvh;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:9px;background:var(--card);color:var(--text);border:1px solid var(--primary);border-radius:10px;box-shadow:0 4px 22px #0005}
+.tts-letter-head{display:flex;justify-content:space-between;align-items:center;gap:6px;position:sticky;top:-9px;padding:5px 0;background:var(--card);z-index:1;font-size:13px}
+.tts-letter-head button{width:auto;margin:0;padding:4px 7px;font-size:11px;background:#64748b}
+.tts-letter-panel>p{font-size:10px;margin:3px 0 7px}
+.tts-letter-group{display:grid;grid-template-columns:27px repeat(3,minmax(0,1fr));gap:4px;align-items:center;margin:5px 0}
+.tts-letter-group strong{display:flex;align-items:center;justify-content:center;min-height:29px;border:1px solid var(--border);border-radius:5px;background:var(--bg);font-size:17px}
+.tts-letter-group button{min-width:0;min-height:29px;margin:0;padding:4px 2px;border:1px solid var(--border);border-radius:5px;background:var(--bg);color:var(--text);font-size:11px;font-weight:700}
+.tts-letter-group button:active{background:var(--primary);color:#fff}
+@media(max-width:520px){.tts-dict-grid-new{grid-template-columns:1fr}.tts-letter-panel{width:min(56vw,290px);max-height:40dvh}.tts-dict-actions{gap:5px}.tts-dict-actions button{padding:7px 5px;font-size:11px}}
+
+/* v10.32: daftar aturan TTS dibuka saat diminta, lalu pilih aturan untuk memuat editor */
+.tts-show-rules{width:100%;margin:9px 0 0;padding:9px;background:#475569;font-size:12px}
+.tts-rules-picker[hidden]{display:none!important}
+.tts-rules-picker{margin-top:8px;max-height:230px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:8px;padding:7px;background:var(--card)}
+.tts-rules-picker-head{display:flex;justify-content:space-between;gap:8px;position:sticky;top:-7px;padding:5px;background:var(--card);font-size:12px;z-index:1}
+.tts-dict-row{display:flex;align-items:stretch;gap:6px;padding:6px 0;border-top:1px solid var(--border)}
+.tts-rule-select{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:4px;margin:0;padding:9px;text-align:left;background:#1e293b;color:#ffffff;border:1px solid #94a3b8;border-radius:7px;font-size:12px}
+.tts-rule-select b{color:#ffffff;font-size:13px;font-weight:800}
+.tts-rule-select small{color:#ffffff;font-size:12px;font-weight:600;opacity:1;overflow-wrap:anywhere}
+.tts-rule-select:active,.tts-rule-select:focus-visible{background:#dbeafe;color:#0f172a;border-color:#2563eb;outline:2px solid #2563eb;outline-offset:1px}
+.tts-rules-picker-head{background:#e2e8f0;color:#0f172a;border-radius:5px}
+.tts-rules-picker-head b,.tts-rules-picker-head span{color:#0f172a}
+.tts-rule-delete{flex:0 0 54px;width:54px;margin:0;padding:5px;background:#b91c1c;font-size:11px}
+/* Kolom ejaan TTS cukup dua baris, termasuk saat editor aktif. */
+.tts-speak-row textarea{height:43px;min-height:43px;max-height:43px;line-height:18px;overflow-y:auto}
+.tts-speak-row textarea.expanded{height:43px;max-height:43px;overflow-y:auto}
+
+
+/* v10.37: pemberitahuan aktivitas ringan agar sentuhan pengguna terasa direspons */
+.activity-notice[hidden]{display:none!important}
+.activity-notice{position:fixed;z-index:3900;top:calc(env(safe-area-inset-top, 0px) + 8px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;max-width:min(92vw,440px);padding:10px 14px;border:1px solid var(--primary);border-radius:24px;background:var(--card);color:var(--text);box-shadow:0 4px 18px #0004;font-size:12px;font-weight:600;line-height:1.35;text-align:left;pointer-events:none}
+.activity-spinner{width:16px;height:16px;flex:0 0 16px;border:2px solid #8885;border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+
+        .general-rules-card { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:10px; margin:12px 0; }
+        .general-rules-card h4 { margin:0 0 10px; color:var(--text); }
+        .general-rules-card .settings-row { margin:0; }
+        .general-rules-card .setting-box { background:var(--card); color:var(--text); border-color:var(--border); }
+        .general-rules-card small { display:block; margin-top:7px; font-size:11px; line-height:1.4; color:var(--text); opacity:.8; }
+
+
+/* Tampilan Kelola Kitab: judul selalu di atas tombol, tombol bawah mengambang. */
+.kelola-modal {
+    position:fixed; inset:0; z-index:3000; padding:16px 12px 0;
+    background:rgba(0,0,0,.72); overflow-y:auto; box-sizing:border-box;
+    -webkit-overflow-scrolling:touch;
+}
+.kelola-panel {
+    background:var(--card); color:var(--text); padding:18px 14px 105px;
+    border-radius:12px; max-width:500px; margin:12px auto 0;
+    box-sizing:border-box; min-height:calc(100% - 24px);
+}
+.kelola-heading { margin:0 0 12px; font-size:21px; }
+.kelola-keterangan {
+    font-size:12px; line-height:1.55; color:var(--text);
+    background:var(--bg); border:1px solid var(--border); border-radius:8px;
+    padding:10px; margin-bottom:14px;
+}
+.kelola-item {
+    display:flex; flex-direction:column; align-items:stretch; gap:9px;
+    padding:13px 2px; border-bottom:1px solid var(--border); min-width:0;
+}
+.kelola-item-info { width:100%; min-width:0; }
+.kelola-item-title {
+    font-size:15px; line-height:1.5; font-weight:bold; overflow-wrap:anywhere;
+    word-break:normal; color:var(--text); margin-bottom:4px;
+}
+.kelola-item-detail { font-size:12px; line-height:1.4; color:#999; }
+.kelola-item-actions { display:flex; flex-wrap:wrap; gap:6px; width:100%; }
+.kelola-item-actions button { flex:0 0 auto; }
+.kelola-footer {
+    position:fixed; z-index:3001; left:12px; right:12px;
+    bottom:calc(8px + env(safe-area-inset-bottom));
+    width:auto; max-width:500px; margin:0 auto; padding:9px 12px;
+    box-sizing:border-box; display:flex; gap:8px; align-items:center;
+    background:var(--card); border:1px solid var(--border); border-radius:13px;
+    box-shadow:0 2px 14px rgba(0,0,0,.38);
+}
+.kelola-footer button { margin:0; min-height:42px; padding:9px 8px; font-size:12px; }
+.kelola-footer .btn-danger { flex:1 1 65%; margin:0; border:0; }
+.kelola-footer .kelola-tutup { flex:1 1 35%; background:#6c757d; }
+@media (min-width:540px) {
+    .kelola-footer { left:50%; right:auto; transform:translateX(-50%); width:calc(100% - 40px); }
+}
+
+
+/* Dialog kategori berbentuk label/chip yang dapat digulir. */
+.kategori-dialog-overlay{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
+.kategori-dialog-panel{width:100%;max-width:440px;max-height:85vh;overflow:hidden;display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:18px;box-sizing:border-box;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.kategori-dialog-panel h3{margin:0 0 6px;font-size:19px;color:var(--text)}
+.kategori-dialog-panel p{font-size:12px;line-height:1.45;margin:0 0 13px;color:var(--text);opacity:.8}
+.kategori-chip-list{display:flex;flex-wrap:wrap;align-content:flex-start;gap:9px;overflow-y:auto;max-height:48vh;min-height:90px;padding:4px 3px 12px;-webkit-overflow-scrolling:touch}
+.kategori-chip-wrap{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:22px;overflow:hidden;background:var(--bg);max-width:100%}
+.kategori-chip{border:0!important;border-radius:0!important;background:transparent!important;color:var(--text)!important;padding:9px 12px!important;margin:0!important;font-size:13px!important;min-height:38px;max-width:220px;overflow-wrap:anywhere}
+.kategori-chip.selected{background:var(--primary)!important;color:#fff!important;font-weight:bold}
+.kategori-chip-edit{border:0!important;border-left:1px solid var(--border)!important;border-radius:0!important;background:transparent!important;color:var(--text)!important;padding:7px 9px!important;margin:0!important;min-height:38px;font-size:14px!important}
+.kategori-add-btn{width:100%;margin:8px 0 12px!important;background:var(--bg)!important;color:var(--primary)!important;border:1px dashed var(--primary)!important}
+.kategori-dialog-footer{display:flex;gap:9px;margin-top:auto}
+.kategori-dialog-footer button{flex:1;margin:0!important;min-height:42px}
+.kategori-cancel{background:#737b84!important}.kategori-save{background:var(--primary)!important;color:#fff!important}
