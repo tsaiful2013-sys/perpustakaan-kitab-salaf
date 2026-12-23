@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perpustakaan Kitab Salaf — v10.66</title>
+    <meta name="theme-color" content="#1769aa">
+    <meta name="description" content="Pembaca dan penerjemah kitab-kitab Salaf Arab–Indonesia.">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- HEADER KITAB AKTIF (SEMUA LAYAR) -->
+    <div id="globalKitabHeader"></div>
+    <div id="appNavControls" class="app-nav-controls" aria-label="Navigasi halaman">
+        <button id="appNavBack" type="button" onclick="navigasiMundur()" title="Kembali ke halaman sebelumnya">◀ Back</button>
+        <button id="appNavForward" type="button" onclick="navigasiMaju()" title="Maju ke halaman berikutnya">Forward ▶</button>
+        <button id="pagePrev" class="reader-nav-only" type="button" onclick="pindahHalaman(-1)" title="Halaman sebelumnya">&lt;page</button>
+        <button id="pageNext" class="reader-nav-only" type="button" onclick="pindahHalaman(1)" title="Halaman berikutnya">page&gt;</button>
+    </div>
+
+    <!-- LAYAR 1: MENU UTAMA -->
+    <div id="screenHome">
+        <h2>📖 Perpustakaan Salaf</h2>
+        
+        <div class="card" id="homeSettingsCard">
+            <h3 style="margin-top:0;font-size:16px;">⚙️ Pengaturan Aplikasi</h3>
+            <div class="top-actions">
+                
+                <button class="btn-theme" style="background:#17a2b8;" onclick="bukaKelolaKitab()">🗂️ Kelola Kitab</button>
+                <button class="btn-export" onclick="exportCache()">📤 Ekspor Cache</button>
+                <button class="btn-export" onclick="importCacheTrigger()">📥 Impor Cache</button>
+                <button class="btn-export" style="background:#198754;" onclick="cadangkanSeluruhData()">🛡️ Cadangkan Semua Data</button>
+                <button class="btn-export" style="background:#6f42c1;" onclick="pulihkanCadanganTrigger()">♻️ Pulihkan Cadangan</button>
+            </div>
+            <input type="file" id="importCacheFile" accept=".json" style="display:none;">
+            <input type="file" id="restoreBackupFile" accept=".json,application/json" style="display:none;">
+            <div style="font-size:11px;color:var(--muted,#777);margin-top:7px;">Cadangkan semua kitab, cache terjemahan, kategori, pengaturan, dan aturan TTS ke satu file JSON. Simpan file tersebut di folder HP yang aman.</div>
+            <div class="general-rules-card" id="generalRulesCard">
+                <h4>⚙️ Aturan Umum</h4>
+                <div class="settings-row">
+                    <div class="setting-box"><label for="themeSelect">🎨 Tema tampilan:</label><select id="themeSelect" onchange="terapkanTemaPilihan()"><option value="light-blue">Terang — Biru</option><option value="light-green">Terang — Hijau</option><option value="light-cream">Terang — Krem</option><option value="dark-blue">Gelap — Biru</option><option value="dark-green">Gelap — Hijau</option><option value="dark-purple">Gelap — Ungu</option></select></div>
+                    <div class="setting-box"><label for="sleepTimerSelect">🌙 Waktu mendengar:</label><select id="sleepTimerSelect" onchange="simpanWaktuMendengar()"><option value="15">15 menit</option><option value="30" selected>30 menit</option><option value="45">45 menit</option><option value="60">60 menit</option><option value="90">90 menit</option><option value="0">Nonaktif</option></select><small>Jika tidak disentuh selama 10 menit, hitung mundur dimulai. Saat waktunya habis, TTS berhenti otomatis.</small></div>
+                </div>
+            </div>
+            <button class="btn-theme" style="background:#ff9800;" onclick="toggleSettingsPanel()">🔧 Pengaturan Bacaan & Terjemahan</button>
+            <div id="settingsPanel" style="display:none;margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+                <div class="settings-row">
+                    <div class="setting-box"><label>🔊 Suara:</label><select id="voiceSelect" onchange="simpanPilihanSuara()"></select></div>
+                    <div class="setting-box"><label>⏩ Kecepatan:</label><select id="speedSelect" onchange="simpanKecepatan()"><option value="0.7">Lambat</option><option value="0.9">Normal</option><option value="1.2">Cepat</option></select></div>
+                    <div class="setting-box"><label>🔤 Ukuran Arab:</label><select id="fontSizeSelect" onchange="terapkanFontSize()"><option value="18">Kecil</option><option value="24" selected>Sedang</option><option value="30">Besar</option><option value="36">Sangat Besar</option></select></div>
+                </div>
+                <div class="tts-dict-card">
+                    <h4>🗣️ Kamus Koreksi Pelafalan TTS</h4>
+                    <p>Masukkan kata/frasa yang salah dibaca pada kolom pertama. Pada kolom kedua, susun ejaan pengucapan yang lebih cocok untuk suara TTS. Papan huruf di bawah hanya alat bantu memilih bunyi; hasilnya tetap perlu dicoba pada suara perangkat.</p>
+                    <div class="tts-dict-grid tts-dict-grid-new">
+                        <label>Teks terjemahan yang salah dibaca<input id="ttsFindInput" type="text" placeholder="Contoh: Shalat Ashar"></label>
+                        <label>Ejaan yang seharusnya dibaca TTS
+                            <div class="tts-speak-row"><textarea id="ttsSpeakInput" rows="1" placeholder="Ketuk untuk mengetik atau memilih padanan huruf"></textarea><button type="button" class="tts-test-btn" onclick="cobaSuaraAturanTTS()" title="Uji suara TTS">▶</button></div>
+                        </label>
+                    </div>
+                    <div class="tts-dict-actions">
+                        <button type="button" onclick="simpanAturanTTS()">＋ Simpan aturan</button>
+                        <button type="button" class="btn-theme" onclick="kosongkanFormTTS()">Kosongkan</button>
+                        <button type="button" class="btn-export" onclick="eksporKamusTTS()">Ekspor</button>
+                        <button type="button" class="btn-theme" onclick="document.getElementById('ttsDictImport').click()">Impor</button>
+                    </div>
+                    <button type="button" id="ttsShowRulesBtn" class="tts-show-rules" onclick="toggleDaftarAturanTTS()">✏️ Edit aturan yang sudah ada</button>
+                    <div id="ttsRulesPicker" class="tts-rules-picker" hidden></div>
+                    <div id="ttsLetterPanel" class="tts-letter-panel" aria-label="Pilihan padanan huruf Arab" hidden>
+                        <div class="tts-letter-head"><b>Huruf Arab & padanan Latin</b><button type="button" onclick="tutupPapanHurufTTS()">Tutup ✕</button></div>
+                        <p>Pilih kotak Latin untuk menyisipkannya pada posisi kursor.</p>
+                        <div id="ttsLetterGroups"></div>
+                    </div>
+                    <input id="ttsDictImport" type="file" accept=".json,application/json" style="display:none" onchange="imporKamusTTS(event)">
+                    <div id="ttsDictStatus" aria-live="polite"></div>
+                </div>
+                <div class="settings-row"><div class="setting-box" style="flex:100%;"><label>🌐 Mesin Penerjemah:</label><select id="mesinSelect" onchange="ubahMesinPenerjemah()"><option value="google">Google Translate</option><option value="mymemory">MyMemory (Butuh Email)</option><option value="microsoft">Microsoft / Bing</option></select></div></div>
+            </div>
+        </div>
+
+        <div class="card" id="globalDownloaderCard">
+            <h3 style="margin-top:0; font-size:16px;">🌐 Cari & Unduh Kitab</h3>
+            <div class="top-actions" style="margin-bottom:10px;flex-wrap:wrap;">
+                <button class="btn-theme" id="sourceOpenITI" onclick="pilihSumberUnduhan('openiti')">📚 OpenITI</button>
+                <button class="btn-theme" id="sourceWaqfeya" style="background:#0f766e;" onclick="pilihSumberUnduhan('waqfeya')">📖 Waqfeya TXT</button>
+                <button class="btn-theme" id="sourceWiki" style="background:#475569;" onclick="pilihSumberUnduhan('wikisource')">🌐 Wikisource</button>
+                <button class="btn-theme" id="sourceIslamHouse" style="background:#198754;" onclick="pilihSumberUnduhan('islamhouse')">🕌 IslamHouse</button>
+            </div>
+            <div id="openitiDownloader">
+                <p style="font-size:12px;color:#888;margin-top:0;">Cari nama penulis di korpus teks OpenITI, buka koleksi kitabnya, lalu simpan berkas teks langsung ke perpustakaan.</p>
+                <input type="text" id="globalAuthorSearch" placeholder="Contoh: Nawawi, Bukhari, Dhahabi...">
+                <button class="btn-search" id="globalSearchButton" onclick="cariPenulisOpenITI()">🔎 Cari Penulis</button>
+                <div id="globalSearchStatus" style="font-size:12px;color:#888;margin:8px 0;"></div>
+                <div id="globalSearchResults"></div>
+            </div>
+            <div id="waqfeyaDownloader" style="display:none;">
+                <p style="font-size:12px;color:#888;margin-top:0;">Cari berdasarkan judul kitab atau nama pengarang pada indeks Waqfeya. Aplikasi mengambil versi TXT hasil ekstraksi OCR, bukan PDF hasil pindai.</p>
+                <input type="search" id="waqfeyaSearch" placeholder="Contoh: صحيح البخاري / ابن تيمية / Bukhari" dir="auto" onkeydown="if(event.key==='Enter')cariWaqfeya()">
+                <button class="btn-search" id="waqfeyaSearchButton" onclick="cariWaqfeya()">🔎 Cari Kitab Waqfeya</button>
+                <div id="waqfeyaStatus" aria-live="polite" style="font-size:12px;color:#888;margin:8px 0;"></div>
+                <div id="waqfeyaResults"></div>
+                <p style="font-size:11px;color:#888;">Catatan: indeks katalog sekitar 17 MB dimuat satu kali dan disimpan dalam cache browser. Isi TXT merupakan hasil OCR sehingga perlu pemeriksaan kualitas. Sumber: Hugging Face – ieasybooks-org/waqfeya-library.</p>
+            </div>
+            <div id="wikisourceDownloader" style="display:none;">
+                <p style="font-size:12px;color:#888;margin-top:0;">Cari kitab pada Wikisource Arab. Teks yang tersedia sebagai halaman digital dapat diambil langsung tanpa PDF.</p>
+                <input type="search" id="wikiSearch" placeholder="Contoh: رياض الصالحين / صحيح البخاري" dir="auto" onkeydown="if(event.key==='Enter')cariWikisource()">
+                <button class="btn-search" onclick="cariWikisource()">🔎 Cari di Wikisource Arab</button>
+                <div id="wikiStatus" aria-live="polite" style="font-size:12px;color:#888;margin:8px 0;"></div>
+                <div id="wikiResults"></div>
+                <p style="font-size:11px;color:#888;">Teks diambil dari Wikisource Arab. Sebagian karya mungkin belum lengkap atau masih berupa halaman pindai.</p>
+            </div>
+            <div id="islamHouseDownloader" style="display:none;">
+                <p style="font-size:12px;color:#888;margin-top:0;">Pencarian diperluas ke beberapa halaman katalog, judul Arab/Latin, dan nama penulis. Coba juga ejaan Arab: صحيح البخاري atau صحيح مسلم.</p>
+                <label style="font-size:12px;display:block;margin:6px 0;">Bahasa kitab:</label>
+                <select id="ihLanguage" onchange="ihGantiBahasaSaran()" style="width:100%;margin-bottom:8px;">
+                    <option value="ar" selected>Arab</option><option value="id">Indonesia</option><option value="en">Inggris</option><option value="ur">Urdu</option><option value="fr">Prancis</option><option value="tr">Turki</option><option value="bn">Bengali</option><option value="all">Semua bahasa</option>
+                </select>
+                <input type="text" id="ihSearch" placeholder="Ketik minimal 1 huruf: judul kitab atau nama penulis..." autocomplete="off" onfocus="ihTampilkanSaran(true)" oninput="ihJadwalkanSaran()">
+                <div id="ihSuggestions" style="display:none;border:1px solid #cbd5e1;border-radius:8px;padding:8px;margin:-2px 0 9px;max-height:280px;overflow:auto;background:var(--card-bg, #fff);"></div>
+                <button class="btn-search" onclick="cariKitabIslamHouse(true)">🔎 Cari Kitab IslamHouse</button>
+                <button class="btn-theme" style="background:#64748b;" onclick="muatLagiIslamHouse()">Telusuri halaman berikutnya</button>
+                <div id="ihStatus" style="font-size:12px;color:#888;margin:8px 0;"></div>
+                <div id="ihResults"></div>
+                <p style="font-size:11px;color:#888;">Catatan: aplikasi menyimpan hasil sebagai TXT. PDF berbasis teks, EPUB, dan DOCX dapat diekstrak; PDF hasil scan yang tidak memiliki teks memerlukan OCR dan belum dikonversi otomatis.</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0; font-size:16px;">➕ Pilih Kitab Baru</h3>
+            <p style="font-size: 13px; color:#888; margin-top:0;">Pilih file <b>.mARkdown</b> atau <b>.txt</b> dari HP Anda.</p>
+            <input type="file" id="fileInput" accept=".mARkdown, .txt">
+            <button onclick="pindaiKitab()">Buka Daftar Isi</button>
+            <div id="storageInfo"></div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0; font-size:16px;">📚 Atau Pilih Kitab Tersimpan</h3>
+            <div id="kitabListContainer"></div>
+        </div>
+    </div>
+
+    <!-- LAYAR 2: DAFTAR ISI -->
+    <div id="tocSection" class="card" style="display: none;">
+        <div id="modeInfo"></div>
+        <div id="lastReadPanel" class="last-read-panel" style="display:none;"></div>
+
+        <div class="search-box">
+            <label id="searchLabel" style="font-size: 14px; font-weight: bold; margin-bottom: 5px; display: block;">🔍 Cari Nomor Hadis:</label>
+            <input type="text" id="searchHadis" placeholder="Contoh: 108" style="margin-bottom: 5px;">
+            <button class="btn-search" onclick="cariHadis()">Cari</button>
+        </div>
+
+        <h3 id="kitabTitle" style="text-align: center; margin-bottom: 15px;"></h3>
+        
+        <div id="translateAllBox" style="display:none; margin-bottom:15px; text-align:center;">
+            <button class="btn-export" onclick="terjemahkanSemuaJudul()" style="background:#6f42c1;">🌐 Terjemahkan Semua Judul Bab</button>
+            <div style="font-size:11px; color:#888; margin-top:5px;">*Daftar isi dimuat instan. Terjemahan muncul otomatis saat bab dibuka.</div>
+        </div>
+
+        <div id="tocList"></div>
+    </div>
+
+    <!-- LAYAR 3: HALAMAN BACA -->
+    <div id="output">
+        <div id="babHeader">
+            <div class="header-ar" id="headerAr">Nama Bab</div>
+            <div class="header-id" id="headerId">...</div>
+        </div>
+        <div id="voiceSection" class="card">
+            <!-- Diisi via JS -->
+        </div>
+        <div id="swipeArea"></div>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <!-- AUDIO PLAYER FIXED DI BAGIAN BAWAH -->
+    <div id="audioPlayer" class="audio-player">
+        <div class="top-info">
+            <span id="playerBlockInfo">0 / 0</span>
+        </div>
+        
+        <input type="range" id="seekSlider" min="0" max="100" value="0" oninput="onSeekInput(this.value)" onchange="onSeekChange(this.value)">
+        
+        <div class="player-controls">
+            <button class="player-btn skip" onclick="lompatWaktuTTS(-10)" title="Mundur 10 detik">↶<small>10 dtk</small></button>
+            <button class="player-btn skip" onclick="skipBlok(-1)">⏪<small>Mundur</small></button>
+            <button class="player-btn play-pause" id="btnPlayerPause" onclick="togglePause()">⏸</button>
+            <button class="player-btn stop" id="btnPlayerStop" onclick="hentikanBacaan()">⏹</button>
+            <button class="player-btn skip" onclick="skipBlok(1)">⏩<small>Maju</small></button>
+            <button class="player-btn skip" onclick="lompatWaktuTTS(10)" title="Maju 10 detik">↷<small>10 dtk</small></button>
+        </div>
+    </div>
+
+    <!-- MODAL KELOLA KITAB -->
+    <div id="kelolaModal" class="kelola-modal" style="display:none;">
+        <div class="kelola-panel">
+            <h3 class="kelola-heading">🗂️ Kelola Kitab Tersimpan</h3>
+            <div class="kelola-keterangan">Kitab yang diunduh sudah tersimpan di penyimpanan aplikasi pada browser HP. <b>Unduh TXT</b> membuat salinan file ke folder Download HP. Tombol <b>Kategori</b> untuk mengelompokkan kitab di dalam aplikasi. Kategori dapat ditambah atau diganti namanya. <b>Unduh TXT</b> menyimpan salinan sebagai file biasa; pilih lokasi jika browser mendukungnya, atau gunakan folder Download bawaan browser.</div>
+            <div id="kelolaList" style="margin-bottom:15px;">Memuat...</div>
+        </div>
+        <div class="kelola-footer">
+            <button class="btn-danger" onclick="hapusMemori()">⚠️ Hapus Memori Aplikasi</button>
+            <button onclick="tutupKelolaKitab()" class="kelola-tutup">Tutup</button>
+        </div>
+    </div>
+
+    <div id="loadingOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:4000; justify-content:center; align-items:center; flex-direction:column; color:#fff; padding:20px; text-align:center;">
+        <div style="width:60px; height:60px; border:6px solid rgba(255,255,255,0.2); border-top-color:#28a745; border-radius:50%; animation:spin 0.9s linear infinite; margin-bottom:18px;"></div>
+        <div id="loadingTitle" style="font-size:16px; font-weight:bold; margin-bottom:8px;">Memproses...</div>
+        <div id="loadingDetail" style="font-size:13px; color:#ccc; max-width:320px; line-height:1.5;">Mohon tunggu, jangan tekan tombol back.</div>
+        <div id="loadingProgress" style="margin-top:14px; font-size:13px; color:#28a745; font-weight:bold;"></div>
+    </div>
+
+    <div id="activityNotice" class="activity-notice" role="status" aria-live="polite" aria-atomic="true" hidden>
+        <span class="activity-spinner" aria-hidden="true"></span>
+        <span id="activityNoticeText">Sedang memproses, mohon tunggu...</span>
+    </div>
+
+    <div id="toast"></div>
+
+    <script src="js/app-core.js"></script>
+
+<script src="data/glossary.js"></script>
+    <script src="data/context-rules.js"></script>
+    <script src="js/arabic-context.js"></script>
+    <script src="js/translation-enhancements.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js', {scope: './'})
+      .catch(err => console.warn('PWA service worker belum terpasang:', err));
+  });
+}
+</script>
+</body>
+</html>
