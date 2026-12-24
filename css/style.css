@@ -313,3 +313,30 @@
 .kategori-dialog-footer{display:flex;gap:9px;margin-top:auto}
 .kategori-dialog-footer button{flex:1;margin:0!important;min-height:42px}
 .kategori-cancel{background:#737b84!important}.kategori-save{background:var(--primary)!important;color:#fff!important}
+
+
+/* ===== UI BARU v10.71: SPLASH + DUA TAB UTAMA ===== */
+#appSplash{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#17120d;color:#fff;opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}
+#appSplash img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%}
+#appSplash .splash-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.12) 10%,rgba(0,0,0,.28) 40%,rgba(0,0,0,.78) 100%)}
+#appSplash .splash-copy{position:relative;z-index:1;text-align:center;width:min(92%,620px);padding:22px;margin-top:22vh;text-shadow:0 2px 9px rgba(0,0,0,.85)}
+#appSplash h1{font-size:clamp(30px,8vw,48px);line-height:1.12;margin:0 0 13px;color:#fff;font-weight:800}
+#appSplash p{font-size:clamp(16px,4.2vw,21px);line-height:1.5;margin:0;color:#fff;font-weight:600}
+#appSplash .splash-loading{position:absolute;z-index:1;bottom:calc(28px + env(safe-area-inset-bottom));font-size:12px;color:rgba(255,255,255,.85);letter-spacing:.4px}
+#appSplash.splash-hidden{opacity:0;visibility:hidden;pointer-events:none}
+body:not(.app-ready) #screenHome,body:not(.app-ready) #appNavControls{display:none!important}
+.home-main-tabs,.book-sub-tabs{display:flex;gap:8px;margin:0 0 14px;padding:5px;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 2px 7px rgba(0,0,0,.07)}
+.home-main-tabs{position:sticky;top:0;z-index:120;background:var(--bg)}
+.home-main-tabs button,.book-sub-tabs button{flex:1;width:50%;margin:0;padding:12px 7px;border-radius:9px;font-size:13px;line-height:1.25;background:transparent;color:var(--text);border:1px solid transparent}
+.home-main-tabs button.active{background:var(--header);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.book-sub-tabs button.active{background:var(--primary);color:#fff}
+.home-main-pane[hidden],.book-sub-pane[hidden]{display:none!important}
+.home-main-pane.active,.book-sub-pane.active{display:block}
+.book-sub-tabs{margin-top:2px;background:var(--bg)}
+.local-import-details{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:11px 13px;margin:0 0 15px}
+.local-import-details summary{font-weight:bold;color:var(--primary);font-size:14px;cursor:pointer;padding:3px 0}
+.local-import-details[open] summary{margin-bottom:10px}
+.local-import-details>.card{box-shadow:none;border:0;padding:6px 0;margin:0}
+.downloaded-manage-btn{background:#168a70;margin:0 0 12px}
+#mainPaneSettings .card,#bookPaneDownloaded .card,#bookPaneSearch .card{margin-bottom:12px}
+@media(max-width:380px){.home-main-tabs button,.book-sub-tabs button{font-size:12px;padding:11px 4px}}
