@@ -2557,7 +2557,7 @@
             isiSelect('voiceSelect', 'id', 'pilihan_suara', 'Default Indonesia');
             isiSelect('arabicVoiceSelect', 'ar', 'pilihan_suara_arab', 'Otomatis Arab');
             const pitch = document.getElementById('pitchSelect');
-            if (pitch) pitch.value = localStorage.getItem('pilihan_pitch_tts') || '1';
+            if (pitch) pitch.value = localStorage.getItem('pilihan_pitch_tts') || '0.7';
             const status = document.getElementById('ttsVoiceStatus');
             if (status) {
                 const adaId = voices.some(v => v.lang && v.lang.toLowerCase().startsWith('id'));
@@ -2584,11 +2584,16 @@
                 const exact = voices.find(v => v.name === pilihan && v.lang && v.lang.toLowerCase().startsWith(isArab ? 'ar' : 'id'));
                 if (exact) return exact;
             }
-            return voices.find(v => v.lang && v.lang.toLowerCase().startsWith(isArab ? 'ar' : 'id')) || null;
+            const cocok = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(isArab ? 'ar' : 'id'));
+            if (isArab) {
+                const pria = cocok.find(v => /male|man|mascul|maged|naif|tarik|hassan|hamza|ar-di|ar-sa/i.test(String(v.name || '')));
+                if (pria) return pria;
+            }
+            return cocok[0] || null;
         }
         function pitchTTS() {
             const el = document.getElementById('pitchSelect');
-            return el ? (parseFloat(el.value) || 1) : (parseFloat(localStorage.getItem('pilihan_pitch_tts')) || 1);
+            return el ? (parseFloat(el.value) || 1) : (parseFloat(localStorage.getItem('pilihan_pitch_tts')) || 0.7);
         }
         function pecahBahasaTTS(teks) {
             const s = String(teks || '');
@@ -2938,43 +2943,61 @@
                 rate: parseFloat(document.getElementById('speedSelect').value) || 0.9,
                 runs, runIndex: 0 };
             ttsCurrentPlayback = state;
-            const bacaRun = () => {
+            if (!runs.length) {
+                setTimeout(() => bacakanPotonganTTS(potongan, posisi + 1, elemen, generation, selesai), 0);
+                return;
+            }
+
+            // Masukkan seluruh pergantian bahasa ke antrean mesin TTS sekaligus.
+            // Ini menghindari menunggu event onend JavaScript sebelum run berikutnya
+            // dikirim, sehingga jeda pergantian Indonesia-Arab bisa lebih singkat.
+            let offsetKarakter = 0;
+            let sudahSelesai = false;
+            const lanjutKePotonganBerikutnya = () => {
+                if (sudahSelesai) return;
+                sudahSelesai = true;
                 if (generation !== ttsScrollGeneration || !isAutoPlaying || isPaused) return;
-                if (state.runIndex >= runs.length) {
-                    if (ttsCurrentPlayback === state) ttsCurrentPlayback = null;
-                    if (posisi < potongan.length - 1) {
-                        const barisKalimat = jumlahBarisKalimatTTS(teksPotongan, elemen);
-                        if (barisKalimat >= 3) {
-                            const cs = getComputedStyle(elemen);
-                            const line = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 15) * 1.6;
-                            if (Date.now() >= ttsManualScrollUntil) window.scrollBy({top: Math.min(7, barisKalimat - 1) * line, behavior:'smooth'});
-                        }
+                if (ttsCurrentPlayback === state) ttsCurrentPlayback = null;
+                if (posisi < potongan.length - 1) {
+                    const barisKalimat = jumlahBarisKalimatTTS(teksPotongan, elemen);
+                    if (barisKalimat >= 3) {
+                        const cs = getComputedStyle(elemen);
+                        const line = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 15) * 1.6;
+                        if (Date.now() >= ttsManualScrollUntil) window.scrollBy({top: Math.min(7, barisKalimat - 1) * line, behavior:'smooth'});
                     }
-                    setTimeout(() => bacakanPotonganTTS(potongan, posisi + 1, elemen, generation, selesai), 35);
-                    return;
                 }
-                const run = runs[state.runIndex++];
+                setTimeout(() => bacakanPotonganTTS(potongan, posisi + 1, elemen, generation, selesai), 0);
+            };
+
+            runs.forEach((run, index) => {
+                const panjangRun = run.teks.length;
+                const offsetRun = offsetKarakter;
+                offsetKarakter += panjangRun;
                 const u = new SpeechSynthesisUtterance(run.teks);
                 u.lang = run.lang;
                 u.rate = state.rate;
-                u.pitch = pitchTTS();
+                // Pitch rendah khusus Arab agar suara perempuan terdengar lebih berat.
+                // Pemilihan suara pria tetap bergantung pada suara yang disediakan HP.
+                u.pitch = run.lang === 'ar' ? Math.min(pitchTTS(), 0.7) : pitchTTS();
                 terapkanSuara(u);
+                if (run.lang === 'ar') u.pitch = Math.min(pitchTTS(), 0.7);
                 u.onboundary = ev => {
                     if (ttsCurrentPlayback === state && Number.isFinite(ev.charIndex)) {
-                        state.charIndex = ev.charIndex;
+                        state.charIndex = offsetRun + ev.charIndex;
                         state.boundaryAt = Date.now();
                     }
                 };
-                u.onend = () => {
-                    if (generation === ttsScrollGeneration && isAutoPlaying && !isPaused) bacaRun();
-                };
-                u.onerror = ev => {
-                    console.warn('TTS run error:', run.lang, ev && ev.error);
-                    if (generation === ttsScrollGeneration && isAutoPlaying && !isPaused) bacaRun();
-                };
+                if (index === runs.length - 1) {
+                    u.onend = lanjutKePotonganBerikutnya;
+                    u.onerror = ev => {
+                        console.warn('TTS run error:', run.lang, ev && ev.error);
+                        lanjutKePotonganBerikutnya();
+                    };
+                } else {
+                    u.onerror = ev => console.warn('TTS run error:', run.lang, ev && ev.error);
+                }
                 window.speechSynthesis.speak(u);
-            };
-            bacaRun();
+            });
         }
 
         // Lompat waktu berbasis posisi ujaran TTS. Web Speech API tidak menyediakan
