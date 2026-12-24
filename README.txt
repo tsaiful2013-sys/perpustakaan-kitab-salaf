@@ -70,3 +70,11 @@ VERSI 10.46
 
 
 Fitur v10.66: Cadangkan Seluruh Data dan Pulihkan Cadangan. Cadangan mencakup kitab, metadata, cache terjemahan, serta pengaturan localStorage yang bukan rahasia/token.
+
+
+Pembaruan v10.67 — TTS Campuran Indonesia–Arab:
+1. Terjemahan yang mengandung kutipan Arab kini dipisah menjadi bagian Indonesia dan Arab. Setiap bagian dibacakan dengan bahasa/voice yang sesuai secara berurutan.
+2. Pengaturan suara Arab ditambahkan terpisah dari suara Indonesia. Daftar suara mengikuti voice yang benar-benar tersedia pada mesin TTS perangkat.
+3. Pengaturan pitch ditambahkan untuk menaikkan/menurunkan karakter tinggi suara. Pitch bukan pengganti voice gender; pilihan pria/wanita bergantung pada mesin TTS.
+4. Data kitab, IndexedDB, cache terjemahan, kamus pelafalan, Worker, dan API Key tidak diubah.
+Catatan: ketersediaan suara Arab bergantung pada mesin TTS Android dan browser. Jika belum tersedia, instal data suara Arab pada mesin TTS perangkat lalu buka ulang pengaturan.
