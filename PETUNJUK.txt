@@ -1,0 +1,15 @@
+PATCH PARSIAL v10.68 — PERTAHANKAN TEKS ARAB TERTENTU
+
+File yang perlu diganti di repository GitHub Pages:
+1. js/translation-enhancements.js
+2. service-worker.js
+3. VERSION.txt
+4. js/VERSION.txt
+
+Tidak perlu mengunggah ulang file lainnya.
+Jangan ubah atau deploy ulang Cloudflare Worker/API Key untuk patch ini.
+Database kitab, cache lama, kamus pelafalan, dan data bacaan tidak dihapus.
+
+Setelah upload, tutup aplikasi PWA sepenuhnya lalu buka kembali.
+Terjemahan baru memakai kunci cache versi aturan baru; hasil lama tetap tersimpan.
+Untuk melihat hasil aturan baru pada teks yang sudah pernah diterjemahkan, gunakan fitur ulangi terjemah pada bagian tersebut.
