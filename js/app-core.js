@@ -3512,13 +3512,19 @@
         perbaruiTombolNavigasi();
         requestAnimationFrame(posisikanNavigasiBawah);
         window.addEventListener('resize', posisikanNavigasiBawah);
-        history.pushState({ screen: 'app' }, null, location.href);
+        history.pushState({ screen: 'app', uiTab: 'books', bookSubTab: 'downloaded' }, null, location.href);
 
-        window.onpopstate = async function () {
+        window.onpopstate = async function (event) {
+            // Jika pengguna sedang di tab Pengaturan/Cari & Unduh, tombol Back
+            // kembali ke tab sebelumnya (umumnya Kitab Terunduh), bukan keluar aplikasi.
+            if (event && event.state && event.state.uiTab && window.__restoreAppUiState && window.__restoreAppUiState(event.state)) {
+                history.pushState(event.state, null, location.href);
+                return;
+            }
             const screen = ambilStatusLayar().screen;
             if (screen !== 'home') {
                 if (isAutoPlaying && !confirm("Bacaan sedang berjalan. Hentikan dan kembali ke halaman sebelumnya?")) {
-                    history.pushState({ screen: 'app' }, null, location.href);
+                    history.pushState({ screen: 'app', uiTab: 'books', bookSubTab: 'downloaded' }, null, location.href);
                     return;
                 }
                 if (isAutoPlaying) hentikanBacaan();
@@ -3526,5 +3532,5 @@
             } else if (confirm("Keluar dari aplikasi?")) {
                 window.location.href = "about:blank";
             }
-            history.pushState({ screen: 'app' }, null, location.href);
+            history.pushState({ screen: 'app', uiTab: 'books', bookSubTab: 'downloaded' }, null, location.href);
         };
