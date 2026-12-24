@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Baca Kitab Terjemahan — v10.72</title>
+    <title>Baca Kitab Terjemahan — v10.71</title>
     <meta name="theme-color" content="#1769aa">
     <meta name="description" content="Pembaca dan penerjemah kitab-kitab Salaf Arab–Indonesia.">
     <link rel="manifest" href="manifest.json">
@@ -257,8 +257,102 @@
     <script src="data/context-rules.js"></script>
     <script src="js/arabic-context.js"></script>
     <script src="js/translation-enhancements.js"></script>
-
-<script src="js/ui-navigation-v10.73.js"></script>
+<script>
+// Tata letak UI v10.72: pindahkan kartu lama ke dalam dua tab, tanpa menggandakan elemen.
+(function(){
+  const byId = id => document.getElementById(id);
+  function pindahkanIsiMenu(){
+    const home=byId('screenHome');
+    const settings=byId('homeSettingsCard');
+    const downloader=byId('globalDownloaderCard');
+    const settingsPane=byId('mainPaneSettings');
+    const downloadedPane=byId('bookPaneDownloaded');
+    const searchPane=byId('bookPaneSearch');
+    if(!home || !settings || !downloader || !settingsPane || !downloadedPane || !searchPane) return false;
+    if(home.dataset.layoutReady==='1') return true;
+    // Cari kartu lama berdasarkan judul, tidak bergantung pada posisi/urutan DOM.
+    const directCards=Array.from(home.children).filter(el=>el.classList && el.classList.contains('card'));
+    const importCard=directCards.find(el=>(el.querySelector('h3')?.textContent||'').includes('Pilih Kitab Baru'));
+    const savedCard=directCards.find(el=>((el.querySelector('h3')?.textContent||'').includes('Pilih Kitab Tersimpan')) || !!el.querySelector('#kitabListContainer'));
+    // Tab Pengaturan: semua kontrol pengaturan, dari ekspor/impor sampai pengaturan bacaan.
+    const oldManage=settings.querySelector('button[onclick="bukaKelolaKitab()"]');
+    if(oldManage) oldManage.remove();
+    settingsPane.appendChild(settings);
+    if(importCard){
+      const details=document.createElement('details');
+      details.className='local-import-details';
+      const summary=document.createElement('summary');
+      summary.textContent='📂 Impor Kitab dari File HP (opsional)';
+      details.appendChild(summary); details.appendChild(importCard); settingsPane.appendChild(details);
+      const title=importCard.querySelector('h3'); if(title) title.textContent='📄 Pilih File Kitab';
+    }
+    // Tab Kelola Kitab > Cari & Unduh.
+    searchPane.appendChild(downloader);
+    // Tab Kelola Kitab > Kitab Terunduh.
+    if(savedCard){
+      const title=savedCard.querySelector('h3'); if(title) title.textContent='📚 Kitab Terunduh';
+      const manage=document.createElement('button');
+      manage.type='button'; manage.className='btn-theme downloaded-manage-btn';
+      manage.textContent='🗂️ Atur Nama, Kategori, Unduh Salinan atau Hapus Kitab';
+      manage.addEventListener('click',()=>bukaKelolaKitab());
+      downloadedPane.appendChild(manage); downloadedPane.appendChild(savedCard);
+    }
+    home.dataset.layoutReady='1';
+    return true;
+  }
+  function simpanUiHistory(){
+    const settings=byId('mainPaneSettings')?.classList.contains('active');
+    const search=byId('bookPaneSearch')?.classList.contains('active');
+    const state={screen:'app',uiTab:settings?'settings':'books',bookSubTab:search?'search':'downloaded'};
+    try{ history.pushState(state,'',location.href); }catch(_){}
+  }
+  window.__restoreAppUiState=function(state){
+    if(!state || !state.uiTab) return false;
+    if(state.uiTab==='settings') window.tampilkanTabUtama('settings',false);
+    else { window.tampilkanTabUtama('books',false); window.tampilkanSubTabKitab(state.bookSubTab==='search'?'search':'downloaded',false); }
+    return true;
+  };
+  window.tampilkanTabUtama=function(which,addHistory=true){
+    const settings=which==='settings';
+    byId('mainPaneSettings')?.classList.toggle('active',settings);
+    byId('mainPaneSettings')?.toggleAttribute('hidden',!settings);
+    byId('mainPaneBooks')?.classList.toggle('active',!settings);
+    byId('mainPaneBooks')?.toggleAttribute('hidden',settings);
+    byId('mainTabSettings')?.classList.toggle('active',settings);
+    byId('mainTabBooks')?.classList.toggle('active',!settings);
+    if(addHistory) simpanUiHistory();
+    window.scrollTo({top:0,behavior:'auto'});
+  };
+  window.tampilkanSubTabKitab=function(which,addHistory=true){
+    const downloaded=which==='downloaded';
+    byId('bookPaneDownloaded')?.classList.toggle('active',downloaded);
+    byId('bookPaneDownloaded')?.toggleAttribute('hidden',!downloaded);
+    byId('bookPaneSearch')?.classList.toggle('active',!downloaded);
+    byId('bookPaneSearch')?.toggleAttribute('hidden',downloaded);
+    byId('bookTabDownloaded')?.classList.toggle('active',downloaded);
+    byId('bookTabSearch')?.classList.toggle('active',!downloaded);
+    if(addHistory) simpanUiHistory();
+    window.scrollTo({top:0,behavior:'auto'});
+  };
+  // Script berada setelah seluruh markup; jalankan langsung, bukan menunggu event yang mungkin terlewat.
+  function mulai(){
+    if(!pindahkanIsiMenu()){
+      // Cadangan untuk perangkat yang lambat membangun DOM.
+      let tries=0; const timer=setInterval(()=>{tries++; if(pindahkanIsiMenu() || tries>20) clearInterval(timer);},100);
+    }
+    window.tampilkanTabUtama('books',false);
+    window.tampilkanSubTabKitab('downloaded',false);
+    try{history.replaceState({screen:'app',uiTab:'books',bookSubTab:'downloaded'},'',location.href);}catch(_){}
+    const splash=byId('appSplash');
+    // Pastikan gambar sempat dirender; durasi pembukaan dihitung sejak halaman siap.
+    window.setTimeout(()=>{
+      document.body.classList.add('app-ready');
+      if(splash){ splash.classList.add('splash-hidden'); window.setTimeout(()=>splash.remove(),500); }
+    },3000);
+  }
+  mulai();
+})();
+</script>
 
 <script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
