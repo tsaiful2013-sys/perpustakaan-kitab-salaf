@@ -1,11 +1,11 @@
 /* PWA shell cache. Data kitab dan cache terjemahan tetap dikelola IndexedDB aplikasi. */
-const CACHE_NAME = 'perpustakaan-salaf-shell-v10.70';
+const CACHE_NAME = 'perpustakaan-salaf-shell-v10.71';
 const APP_SHELL = [
   './', './index.html', './manifest.json',
   './css/style.css',
   './js/app-core.js', './js/translation-enhancements.js', './js/arabic-context.js',
   './data/glossary.js', './data/context-rules.js',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './images/splash-books.jpg'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));

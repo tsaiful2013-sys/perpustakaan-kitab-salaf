@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Perpustakaan Kitab Salaf — v10.66</title>
+    <title>Baca Kitab Terjemahan — v10.71</title>
     <meta name="theme-color" content="#1769aa">
     <meta name="description" content="Pembaca dan penerjemah kitab-kitab Salaf Arab–Indonesia.">
     <link rel="manifest" href="manifest.json">
@@ -22,9 +22,33 @@
         <button id="pageNext" class="reader-nav-only" type="button" onclick="pindahHalaman(1)" title="Halaman berikutnya">page&gt;</button>
     </div>
 
+    <!-- SPLASH SCREEN PEMBUKA -->
+    <section id="appSplash" aria-label="Baca Kitab Terjemahan">
+        <img src="images/splash-books.jpg" alt="Kumpulan kitab-kitab Arab" fetchpriority="high">
+        <div class="splash-shade"></div>
+        <div class="splash-copy">
+            <h1>Baca Kitab Terjemahan</h1>
+            <p>Pilih Kitab Anda, Kami Terjemahkan dan Kami Bacakan.</p>
+        </div>
+        <div class="splash-loading">Membuka perpustakaan…</div>
+    </section>
+
     <!-- LAYAR 1: MENU UTAMA -->
     <div id="screenHome">
-        <h2>📖 Perpustakaan Salaf</h2>
+        <h2>📖 Baca Kitab Terjemahan</h2>
+        <nav class="home-main-tabs" aria-label="Menu utama">
+            <button type="button" id="mainTabSettings" onclick="tampilkanTabUtama('settings')">⚙️ Pengaturan</button>
+            <button type="button" id="mainTabBooks" class="active" onclick="tampilkanTabUtama('books')">📚 Kelola Kitab</button>
+        </nav>
+        <section id="mainPaneSettings" class="home-main-pane" hidden></section>
+        <section id="mainPaneBooks" class="home-main-pane active">
+            <nav class="book-sub-tabs" aria-label="Bagian Kelola Kitab">
+                <button type="button" id="bookTabDownloaded" class="active" onclick="tampilkanSubTabKitab('downloaded')">📚 Kitab Terunduh</button>
+                <button type="button" id="bookTabSearch" onclick="tampilkanSubTabKitab('search')">🔎 Cari &amp; Unduh Kitab</button>
+            </nav>
+            <div id="bookPaneDownloaded" class="book-sub-pane active"></div>
+            <div id="bookPaneSearch" class="book-sub-pane" hidden></div>
+        </section>
         
         <div class="card" id="homeSettingsCard">
             <h3 style="margin-top:0;font-size:16px;">⚙️ Pengaturan Aplikasi</h3>
@@ -233,6 +257,85 @@
     <script src="data/context-rules.js"></script>
     <script src="js/arabic-context.js"></script>
     <script src="js/translation-enhancements.js"></script>
+<script>
+// Tata letak dua tab utama dan dua bagian di dalam Kelola Kitab.
+(function(){
+  function pindahkanIsiMenu(){
+    const home=document.getElementById('screenHome');
+    if(!home || home.dataset.layoutReady==='1') return;
+    const settings=document.getElementById('homeSettingsCard');
+    const downloader=document.getElementById('globalDownloaderCard');
+    const cards=[...home.querySelectorAll(':scope > .card')];
+    const importCard=cards.find(el => (el.querySelector('h3')?.textContent||'').includes('Pilih Kitab Baru'));
+    const savedCard=cards.find(el => (el.querySelector('h3')?.textContent||'').includes('Pilih Kitab Tersimpan'));
+    const settingsPane=document.getElementById('mainPaneSettings');
+    const downloadedPane=document.getElementById('bookPaneDownloaded');
+    const searchPane=document.getElementById('bookPaneSearch');
+    if(settings && settingsPane){
+      const oldManage=settings.querySelector('button[onclick="bukaKelolaKitab()"]');
+      if(oldManage) oldManage.remove();
+      settingsPane.appendChild(settings);
+    }
+    if(importCard && settingsPane){
+      const details=document.createElement('details');
+      details.className='local-import-details';
+      const summary=document.createElement('summary');
+      summary.textContent='📂 Impor Kitab dari File HP (opsional)';
+      details.appendChild(summary);
+      details.appendChild(importCard);
+      settingsPane.appendChild(details);
+      const oldTitle=importCard.querySelector('h3');
+      if(oldTitle) oldTitle.textContent='📄 Pilih File Kitab';
+    }
+    if(downloader && searchPane) searchPane.appendChild(downloader);
+    if(savedCard && downloadedPane){
+      const oldTitle=savedCard.querySelector('h3');
+      if(oldTitle) oldTitle.textContent='📚 Kitab Terunduh';
+      const manage=document.createElement('button');
+      manage.type='button'; manage.className='btn-theme downloaded-manage-btn';
+      manage.textContent='🗂️ Atur Nama, Kategori, Unduh Salinan atau Hapus Kitab';
+      manage.addEventListener('click',()=>bukaKelolaKitab());
+      downloadedPane.appendChild(manage);
+      downloadedPane.appendChild(savedCard);
+    }
+    // Pengaturan menjadi tempat semua kontrol aplikasi; buka pengaturan umum dan
+    // bacaan secara normal saat tab Pengaturan dipilih.
+    home.dataset.layoutReady='1';
+  }
+  window.tampilkanTabUtama=function(which){
+    const settings=which==='settings';
+    document.getElementById('mainPaneSettings')?.classList.toggle('active',settings);
+    document.getElementById('mainPaneSettings')?.toggleAttribute('hidden',!settings);
+    document.getElementById('mainPaneBooks')?.classList.toggle('active',!settings);
+    document.getElementById('mainPaneBooks')?.toggleAttribute('hidden',settings);
+    document.getElementById('mainTabSettings')?.classList.toggle('active',settings);
+    document.getElementById('mainTabBooks')?.classList.toggle('active',!settings);
+    window.scrollTo({top:0,behavior:'smooth'});
+  };
+  window.tampilkanSubTabKitab=function(which){
+    const downloaded=which==='downloaded';
+    document.getElementById('bookPaneDownloaded')?.classList.toggle('active',downloaded);
+    document.getElementById('bookPaneDownloaded')?.toggleAttribute('hidden',!downloaded);
+    document.getElementById('bookPaneSearch')?.classList.toggle('active',!downloaded);
+    document.getElementById('bookPaneSearch')?.toggleAttribute('hidden',downloaded);
+    document.getElementById('bookTabDownloaded')?.classList.toggle('active',downloaded);
+    document.getElementById('bookTabSearch')?.classList.toggle('active',!downloaded);
+    window.scrollTo({top:0,behavior:'smooth'});
+  };
+  document.addEventListener('DOMContentLoaded',function(){
+    pindahkanIsiMenu();
+    // Set halaman awal ke Kelola Kitab > Kitab Terunduh.
+    window.tampilkanTabUtama('books');
+    window.tampilkanSubTabKitab('downloaded');
+    const splash=document.getElementById('appSplash');
+    window.setTimeout(()=>{
+      document.body.classList.add('app-ready');
+      if(splash){ splash.classList.add('splash-hidden'); window.setTimeout(()=>splash.remove(),500); }
+    },3000);
+  });
+})();
+</script>
+
 <script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => {
