@@ -340,3 +340,11 @@ body:not(.app-ready) #screenHome,body:not(.app-ready) #appNavControls{display:no
 .downloaded-manage-btn{background:#168a70;margin:0 0 12px}
 #mainPaneSettings .card,#bookPaneDownloaded .card,#bookPaneSearch .card{margin-bottom:12px}
 @media(max-width:380px){.home-main-tabs button,.book-sub-tabs button{font-size:12px;padding:11px 4px}}
+
+/* v10.72: penguncian panel agar kartu lama tidak bocor ke halaman utama. */
+#mainPaneSettings[hidden],#mainPaneBooks[hidden],#bookPaneDownloaded[hidden],#bookPaneSearch[hidden]{display:none!important}
+#screenHome>.card{display:none!important}
+#mainPaneSettings,#mainPaneBooks{width:100%;min-width:0}
+#appSplash{z-index:20000!important}
+#appSplash img{display:block!important}
+body:not(.app-ready) #appSplash{display:flex!important;opacity:1!important;visibility:visible!important}
