@@ -1871,6 +1871,10 @@
                 .replace(/`/g, "'")
                 .replace(/\*/g, "")
                 .replace(/&ast;|&#0*42;|&#x0*2a;/gi, "")
+                // Kurung siku dari hasil mesin terjemah diubah menjadi kurung biasa
+                // agar tidak dibaca TTS sebagai tanda kurung siku.
+                .replace(/\[/g, "(")
+                .replace(/\]/g, ")")
                 .replace(/[ \t]{2,}/g, " ")
                 .replace(/\s+([,.;:!?])/g, "$1")
                 .trim();
@@ -2557,7 +2561,9 @@
             isiSelect('voiceSelect', 'id', 'pilihan_suara', 'Default Indonesia');
             isiSelect('arabicVoiceSelect', 'ar', 'pilihan_suara_arab', 'Otomatis Arab');
             const pitch = document.getElementById('pitchSelect');
-            if (pitch) pitch.value = localStorage.getItem('pilihan_pitch_tts') || '0.7';
+            if (pitch) pitch.value = localStorage.getItem('pilihan_pitch_tts') || '1';
+            const arabicPitch = document.getElementById('arabicPitchSelect');
+            if (arabicPitch) arabicPitch.value = localStorage.getItem('pilihan_pitch_arab_tts') || '0.7';
             const status = document.getElementById('ttsVoiceStatus');
             if (status) {
                 const adaId = voices.some(v => v.lang && v.lang.toLowerCase().startsWith('id'));
@@ -2572,6 +2578,10 @@
         function simpanPitchTTS() {
             const el = document.getElementById('pitchSelect');
             if (el) localStorage.setItem('pilihan_pitch_tts', el.value);
+        }
+        function simpanPitchArabTTS() {
+            const el = document.getElementById('arabicPitchSelect');
+            if (el) localStorage.setItem('pilihan_pitch_arab_tts', el.value);
         }
         function suaraUntukBahasa(lang) {
             const voices = window.speechSynthesis.getVoices() || [];
@@ -2591,20 +2601,40 @@
             }
             return cocok[0] || null;
         }
-        function pitchTTS() {
-            const el = document.getElementById('pitchSelect');
-            return el ? (parseFloat(el.value) || 1) : (parseFloat(localStorage.getItem('pilihan_pitch_tts')) || 0.7);
+        function pitchTTS(lang = 'id-ID') {
+            const isArab = String(lang).toLowerCase().startsWith('ar');
+            const el = document.getElementById(isArab ? 'arabicPitchSelect' : 'pitchSelect');
+            const saved = localStorage.getItem(isArab ? 'pilihan_pitch_arab_tts' : 'pilihan_pitch_tts');
+            const fallback = isArab ? 0.7 : 1;
+            const value = el ? parseFloat(el.value) : parseFloat(saved);
+            return Number.isFinite(value) ? value : fallback;
         }
         function pecahBahasaTTS(teks) {
             const s = String(teks || '');
             const pola = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[\u064B-\u065F\u0670\u06D6-\u06ED\s،؛؟ـ]*[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
-            const hasil = []; let terakhir = 0, m;
+            const mentah = []; let terakhir = 0, m;
             while ((m = pola.exec(s)) !== null) {
-                if (m.index > terakhir) hasil.push({teks:s.slice(terakhir,m.index), lang:'id-ID'});
-                hasil.push({teks:m[0], lang:'ar'});
+                if (m.index > terakhir) mentah.push({teks:s.slice(terakhir,m.index), lang:'id-ID'});
+                mentah.push({teks:m[0], lang:'ar'});
                 terakhir = m.index + m[0].length;
             }
-            if (terakhir < s.length) hasil.push({teks:s.slice(terakhir), lang:'id-ID'});
+            if (terakhir < s.length) mentah.push({teks:s.slice(terakhir), lang:'id-ID'});
+            // Jangan kirim utterance yang hanya berisi spasi/tanda baca ke Android.
+            // Tempelkan pemisah tersebut ke segmen terdekat agar antrean lebih ringkas.
+            const hasil = [];
+            for (const bagian of mentah) {
+                if (!bagian.teks.trim() || /^[\s\p{P}\p{S}]+$/u.test(bagian.teks)) {
+                    if (hasil.length) hasil[hasil.length - 1].teks += bagian.teks;
+                    else if (mentah.length > 1) {
+                        const berikut = mentah[mentah.indexOf(bagian) + 1];
+                        if (berikut) berikut.teks = bagian.teks + berikut.teks;
+                    }
+                    continue;
+                }
+                const terakhirHasil = hasil[hasil.length - 1];
+                if (terakhirHasil && terakhirHasil.lang === bagian.lang) terakhirHasil.teks += bagian.teks;
+                else hasil.push({...bagian});
+            }
             return hasil.filter(x => x.teks.trim());
         }
 
@@ -2978,9 +3008,8 @@
                 u.rate = state.rate;
                 // Pitch rendah khusus Arab agar suara perempuan terdengar lebih berat.
                 // Pemilihan suara pria tetap bergantung pada suara yang disediakan HP.
-                u.pitch = run.lang === 'ar' ? Math.min(pitchTTS(), 0.7) : pitchTTS();
+                u.pitch = pitchTTS(run.lang);
                 terapkanSuara(u);
-                if (run.lang === 'ar') u.pitch = Math.min(pitchTTS(), 0.7);
                 u.onboundary = ev => {
                     if (ttsCurrentPlayback === state && Number.isFinite(ev.charIndex)) {
                         state.charIndex = offsetRun + ev.charIndex;
@@ -3343,7 +3372,7 @@
         function terapkanSuara(u) {
             const v = suaraUntukBahasa(u.lang || 'id-ID');
             if (v) u.voice = v;
-            u.pitch = pitchTTS();
+            u.pitch = pitchTTS(u.lang || 'id-ID');
         }
         function simpanPilihanSuara() { localStorage.setItem('pilihan_suara', document.getElementById('voiceSelect').value); }
         function simpanKecepatan() { localStorage.setItem('pilihan_kecepatan', document.getElementById('speedSelect').value); }
