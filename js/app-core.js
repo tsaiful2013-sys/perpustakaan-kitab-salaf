@@ -2538,20 +2538,75 @@
         }
 
         function populateVoiceList() {
-            let voiceSelect = document.getElementById('voiceSelect');
-            if (!voiceSelect) return;
-            let selectedVal = voiceSelect.value || localStorage.getItem('pilihan_suara');
-            let voices = window.speechSynthesis.getVoices();
-            let idVoices = voices.filter(v => v.lang && (v.lang.includes('id') || v.lang.includes('ID')));
-            let voiceOptions = `<option value="default">Default (Otomatis)</option>`;
-            idVoices.forEach((v, idx) => {
-                let label = "Suara " + (idx + 1);
-                if (v.name.toLowerCase().includes('male')) label = "👨 Pria (" + v.name + ")";
-                if (v.name.toLowerCase().includes('female')) label = "👩 Wanita (" + v.name + ")";
-                voiceOptions += `<option value="${v.name}">${label}</option>`;
-            });
-            voiceSelect.innerHTML = voiceOptions;
-            if (selectedVal) voiceSelect.value = selectedVal;
+            const voices = window.speechSynthesis.getVoices() || [];
+            const isiSelect = (id, locale, key, labelDefault) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const saved = el.value || localStorage.getItem(key) || 'default';
+                const cocok = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(locale));
+                el.innerHTML = `<option value="default">${labelDefault}</option>` +
+                    cocok.map((v, idx) => {
+                        const nama = String(v.name || `Suara ${idx+1}`);
+                        const low = nama.toLowerCase();
+                        const gender = /female|woman|zira|susan|samantha/.test(low) ? '👩 ' :
+                                       /male|man|david|mark/.test(low) ? '👨 ' : '🔊 ';
+                        return `<option value="${nama.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${gender}${nama} (${v.lang})</option>`;
+                    }).join('');
+                if ([...el.options].some(o => o.value === saved)) el.value = saved;
+            };
+            isiSelect('voiceSelect', 'id', 'pilihan_suara', 'Default Indonesia');
+            isiSelect('arabicVoiceSelect', 'ar', 'pilihan_suara_arab', 'Otomatis Arab');
+            const pitch = document.getElementById('pitchSelect');
+            if (pitch) pitch.value = localStorage.getItem('pilihan_pitch_tts') || '1';
+            const status = document.getElementById('ttsVoiceStatus');
+            if (status) {
+                const adaId = voices.some(v => v.lang && v.lang.toLowerCase().startsWith('id'));
+                const adaAr = voices.some(v => v.lang && v.lang.toLowerCase().startsWith('ar'));
+                status.textContent = `Suara terdeteksi: Indonesia ${adaId ? 'tersedia' : 'tidak ditemukan'}; Arab ${adaAr ? 'tersedia' : 'belum tersedia'}. Jika Arab belum tersedia, pasang data suara Arab pada mesin TTS Android.`;
+            }
+        }
+        function simpanPilihanSuaraArab() {
+            const el = document.getElementById('arabicVoiceSelect');
+            if (el) localStorage.setItem('pilihan_suara_arab', el.value);
+        }
+        function simpanPitchTTS() {
+            const el = document.getElementById('pitchSelect');
+            if (el) localStorage.setItem('pilihan_pitch_tts', el.value);
+        }
+        function suaraUntukBahasa(lang) {
+            const voices = window.speechSynthesis.getVoices() || [];
+            const isArab = String(lang).toLowerCase().startsWith('ar');
+            const id = isArab ? 'arabicVoiceSelect' : 'voiceSelect';
+            const saved = localStorage.getItem(isArab ? 'pilihan_suara_arab' : 'pilihan_suara');
+            const select = document.getElementById(id);
+            const pilihan = (select && select.value) || saved || 'default';
+            if (pilihan !== 'default') {
+                const exact = voices.find(v => v.name === pilihan && v.lang && v.lang.toLowerCase().startsWith(isArab ? 'ar' : 'id'));
+                if (exact) return exact;
+            }
+            return voices.find(v => v.lang && v.lang.toLowerCase().startsWith(isArab ? 'ar' : 'id')) || null;
+        }
+        function pitchTTS() {
+            const el = document.getElementById('pitchSelect');
+            return el ? (parseFloat(el.value) || 1) : (parseFloat(localStorage.getItem('pilihan_pitch_tts')) || 1);
+        }
+        function pecahBahasaTTS(teks) {
+            const s = String(teks || '');
+            const pola = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[\u064B-\u065F\u0670\u06D6-\u06ED\s،؛؟ـ]*[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
+            const hasil = []; let terakhir = 0, m;
+            while ((m = pola.exec(s)) !== null) {
+                if (m.index > terakhir) hasil.push({teks:s.slice(terakhir,m.index), lang:'id-ID'});
+                hasil.push({teks:m[0], lang:'ar'});
+                terakhir = m.index + m[0].length;
+            }
+            if (terakhir < s.length) hasil.push({teks:s.slice(terakhir), lang:'id-ID'});
+            return hasil.filter(x => x.teks.trim());
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                if (document.getElementById('settingsPanel')?.style.display !== 'none') populateVoiceList();
+            };
         }
 
         function toggleSettingsPanel() {
@@ -2877,38 +2932,49 @@
             if (generation !== ttsScrollGeneration || !isAutoPlaying || isPaused) return;
             if (posisi >= potongan.length) { selesai(); return; }
             const teksPotongan = String(potongan[posisi] || '');
-            const u = new SpeechSynthesisUtterance(terapkanKamusPelafalanTTS(teksPotongan));
-            u.lang = 'id-ID';
-            u.rate = parseFloat(document.getElementById('speedSelect').value) || 0.9;
-            const state = { potongan, posisi, elemen, generation, selesai, teks: teksPotongan,
-                charIndex: 0, boundaryAt: Date.now(), startedAt: Date.now(), rate: u.rate };
+            const runs = pecahBahasaTTS(terapkanKamusPelafalanTTS(teksPotongan));
+            const state = { potongan, posisi, elemen, generation, teks: teksPotongan,
+                charIndex: 0, boundaryAt: Date.now(), startedAt: Date.now(),
+                rate: parseFloat(document.getElementById('speedSelect').value) || 0.9,
+                runs, runIndex: 0 };
             ttsCurrentPlayback = state;
-            u.onboundary = ev => {
-                if (ttsCurrentPlayback === state && Number.isFinite(ev.charIndex)) {
-                    state.charIndex = Math.max(0, Math.min(teksPotongan.length, ev.charIndex));
-                    state.boundaryAt = Date.now();
-                }
-            };
-            terapkanSuara(u);
-            u.onend = () => {
-                if (ttsCurrentPlayback === state) ttsCurrentPlayback = null;
+            const bacaRun = () => {
                 if (generation !== ttsScrollGeneration || !isAutoPlaying || isPaused) return;
-                if (posisi < potongan.length - 1) {
-                    const barisKalimat = jumlahBarisKalimatTTS(potongan[posisi], elemen);
-                    if (barisKalimat >= 3) {
-                        const cs = getComputedStyle(elemen);
-                        const line = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 15) * 1.6;
-                        if (Date.now() >= ttsManualScrollUntil) window.scrollBy({top: Math.min(7, barisKalimat - 1) * line, behavior:'smooth'});
+                if (state.runIndex >= runs.length) {
+                    if (ttsCurrentPlayback === state) ttsCurrentPlayback = null;
+                    if (posisi < potongan.length - 1) {
+                        const barisKalimat = jumlahBarisKalimatTTS(teksPotongan, elemen);
+                        if (barisKalimat >= 3) {
+                            const cs = getComputedStyle(elemen);
+                            const line = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 15) * 1.6;
+                            if (Date.now() >= ttsManualScrollUntil) window.scrollBy({top: Math.min(7, barisKalimat - 1) * line, behavior:'smooth'});
+                        }
                     }
+                    setTimeout(() => bacakanPotonganTTS(potongan, posisi + 1, elemen, generation, selesai), 35);
+                    return;
                 }
-                setTimeout(() => bacakanPotonganTTS(potongan, posisi + 1, elemen, generation, selesai), 90);
+                const run = runs[state.runIndex++];
+                const u = new SpeechSynthesisUtterance(run.teks);
+                u.lang = run.lang;
+                u.rate = state.rate;
+                u.pitch = pitchTTS();
+                terapkanSuara(u);
+                u.onboundary = ev => {
+                    if (ttsCurrentPlayback === state && Number.isFinite(ev.charIndex)) {
+                        state.charIndex = ev.charIndex;
+                        state.boundaryAt = Date.now();
+                    }
+                };
+                u.onend = () => {
+                    if (generation === ttsScrollGeneration && isAutoPlaying && !isPaused) bacaRun();
+                };
+                u.onerror = ev => {
+                    console.warn('TTS run error:', run.lang, ev && ev.error);
+                    if (generation === ttsScrollGeneration && isAutoPlaying && !isPaused) bacaRun();
+                };
+                window.speechSynthesis.speak(u);
             };
-            u.onerror = () => {
-                if (generation === ttsScrollGeneration && isAutoPlaying && !isPaused) {
-                    setTimeout(() => bacakanPotonganTTS(potongan, posisi + 1, elemen, generation, selesai), 120);
-                }
-            };
-            window.speechSynthesis.speak(u);
+            bacaRun();
         }
 
         // Lompat waktu berbasis posisi ujaran TTS. Web Speech API tidak menyediakan
@@ -3252,12 +3318,9 @@
         }
 
         function terapkanSuara(u) {
-            let sel = document.getElementById('voiceSelect');
-            if (!sel) return;
-            let name = sel.value;
-            let voices = window.speechSynthesis.getVoices();
-            if (name !== 'default') { let v = voices.find(x => x.name === name); if (v) u.voice = v; }
-            else { let v = voices.find(x => x.lang && x.lang.includes('id')); if (v) u.voice = v; }
+            const v = suaraUntukBahasa(u.lang || 'id-ID');
+            if (v) u.voice = v;
+            u.pitch = pitchTTS();
         }
         function simpanPilihanSuara() { localStorage.setItem('pilihan_suara', document.getElementById('voiceSelect').value); }
         function simpanKecepatan() { localStorage.setItem('pilihan_kecepatan', document.getElementById('speedSelect').value); }
@@ -3287,7 +3350,7 @@
                     app: 'Perpustakaan Kitab Salaf',
                     backup_format: 'perpustakaan-salaf-full-backup',
                     backup_version: 1,
-                    app_version: '10.65',
+                    app_version: '10.67',
                     created_at: new Date().toISOString(),
                     database,
                     localStorage: local
