@@ -1,23 +1,17 @@
-PATCH PARSIAL v10.69 — PERBAIKAN TTS ARAB
+PATCH PARSIAL v10.70 — PITCH TTS TERPISAH & KURUNG SIKU
 
-Ganti hanya file berikut pada repository GitHub Pages:
-1. js/app-core.js
-2. service-worker.js
-3. VERSION.txt
-4. js/VERSION.txt
+Unggah/ganti hanya 6 file berikut pada repository GitHub Pages, sesuai foldernya:
+1. index.html
+2. js/app-core.js
+3. js/translation-enhancements.js
+4. service-worker.js
+5. VERSION.txt dan js/VERSION.txt (dua file versi)
 
-Patch ini melanjutkan aturan penyaringan Arab v10.68. Tidak perlu mengganti index.html,
-translation-enhancements.js, backend/worker.js, atau file data.
+Perubahan:
+- Pitch Indonesia dan Arab sekarang punya setelan terpisah.
+- Pitch Arab dapat diatur dari sangat rendah sampai tinggi, tanpa mengubah pitch Indonesia.
+- Pemecahan teks untuk TTS dirapikan agar spasi/tanda baca saja tidak dikirim sebagai suara terpisah; ini mengurangi jeda yang tidak perlu.
+- Kurung siku [ dan ] pada hasil terjemahan diubah menjadi kurung biasa ( dan ), termasuk hasil cache saat dibaca kembali.
+- Database, data kitab, cache, kamus pelafalan, Worker, dan API Key tidak diubah.
 
-Perbaikan TTS:
-- Jika tersedia, pemilihan otomatis lebih mengutamakan suara Arab yang namanya
-  mengindikasikan suara pria. Jika HP hanya menyediakan suara perempuan, suara itu
-  tetap dipakai.
-- Pitch untuk bagian Arab dibatasi maksimal 0.7 (lebih rendah/berat). Pitch Indonesia
-  tetap mengikuti pengaturan TTS yang dipilih.
-- Semua potongan bahasa dalam satu kalimat dikirim ke antrean TTS sekaligus agar
-  perpindahan bahasa tidak menunggu JavaScript mengirim potongan berikutnya.
-
-Catatan: pitch rendah tidak dapat mengubah suara perempuan menjadi suara pria sejati.
-Jeda juga masih bergantung pada mesin TTS Android dan browser; patch ini berusaha
-menguranginya, tetapi tidak menjamin jeda hilang sepenuhnya.
+Catatan: pengurangan jeda hanya bisa dioptimalkan dari sisi aplikasi. Jeda pergantian suara Arab-Indonesia tetap dapat dipengaruhi mesin TTS Android dan tidak bisa dijamin hilang seluruhnya. Pitch rendah juga tidak mengubah suara perempuan menjadi suara laki-laki secara pasti.
