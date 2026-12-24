@@ -1,15 +1,23 @@
-PATCH PARSIAL v10.68 — PERTAHANKAN TEKS ARAB TERTENTU
+PATCH PARSIAL v10.69 — PERBAIKAN TTS ARAB
 
-File yang perlu diganti di repository GitHub Pages:
-1. js/translation-enhancements.js
+Ganti hanya file berikut pada repository GitHub Pages:
+1. js/app-core.js
 2. service-worker.js
 3. VERSION.txt
 4. js/VERSION.txt
 
-Tidak perlu mengunggah ulang file lainnya.
-Jangan ubah atau deploy ulang Cloudflare Worker/API Key untuk patch ini.
-Database kitab, cache lama, kamus pelafalan, dan data bacaan tidak dihapus.
+Patch ini melanjutkan aturan penyaringan Arab v10.68. Tidak perlu mengganti index.html,
+translation-enhancements.js, backend/worker.js, atau file data.
 
-Setelah upload, tutup aplikasi PWA sepenuhnya lalu buka kembali.
-Terjemahan baru memakai kunci cache versi aturan baru; hasil lama tetap tersimpan.
-Untuk melihat hasil aturan baru pada teks yang sudah pernah diterjemahkan, gunakan fitur ulangi terjemah pada bagian tersebut.
+Perbaikan TTS:
+- Jika tersedia, pemilihan otomatis lebih mengutamakan suara Arab yang namanya
+  mengindikasikan suara pria. Jika HP hanya menyediakan suara perempuan, suara itu
+  tetap dipakai.
+- Pitch untuk bagian Arab dibatasi maksimal 0.7 (lebih rendah/berat). Pitch Indonesia
+  tetap mengikuti pengaturan TTS yang dipilih.
+- Semua potongan bahasa dalam satu kalimat dikirim ke antrean TTS sekaligus agar
+  perpindahan bahasa tidak menunggu JavaScript mengirim potongan berikutnya.
+
+Catatan: pitch rendah tidak dapat mengubah suara perempuan menjadi suara pria sejati.
+Jeda juga masih bergantung pada mesin TTS Android dan browser; patch ini berusaha
+menguranginya, tetapi tidak menjamin jeda hilang sepenuhnya.
