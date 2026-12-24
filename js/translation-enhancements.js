@@ -157,7 +157,7 @@
   function glossarySignature() {
     const g=getGlossary();
     const customContext = (()=>{try{return localStorage.getItem('kitab_context_custom')||'';}catch(_){return '';}})();
-    return patchHash(Object.keys(g).sort().map(k=>k+'='+g[k]).join('|')+'|CTX:'+customContext+'|'+((window.KITAB_CONTEXT_ENGINE&&window.KITAB_CONTEXT_ENGINE.version)||'none')+'|AI:'+localStorage.getItem('kitab_ai_endpoint')+'|'+localStorage.getItem('kitab_ai_enabled'));
+    return patchHash(Object.keys(g).sort().map(k=>k+'='+g[k]).join('|')+'|CTX:'+customContext+'|'+((window.KITAB_CONTEXT_ENGINE&&window.KITAB_CONTEXT_ENGINE.version)||'none')+'|'+ARABIC_KEEP_VERSION+'|AI:'+localStorage.getItem('kitab_ai_endpoint')+'|'+localStorage.getItem('kitab_ai_enabled'));
   }
   // Pemotongan internal mesin terjemahan juga mengutamakan tanda baca
   // setelah ambang karakter, sama untuk kitab berbab, tanpa bab, dan hadis.
@@ -353,6 +353,89 @@
       .replace(/\b(?:atas\s+wewenang|atas\s+otoritas|berdasarkan\s+otoritas|berdasarkan\s+wewenang)\b/gi, 'dari');
   }
 
+  // Pertahankan istilah nahwu/sharaf, contoh i'rab berbahasa Arab,
+  // dan nama surah dalam aksara Arab. Bagian lain tetap diterjemahkan.
+  const ARABIC_KEEP_VERSION = 'arabic-keep-v1';
+  const SURAH_NAMES_AR = [
+    'الفاتحة','البقرة','آل عمران','النساء','المائدة','الأنعام','الأعراف','الأنفال','التوبة','يونس',
+    'هود','يوسف','الرعد','إبراهيم','الحجر','النحل','الإسراء','الكهف','مريم','طه','الأنبياء','الحج',
+    'المؤمنون','النور','الفرقان','الشعراء','النمل','القصص','العنكبوت','الروم','لقمان','السجدة',
+    'الأحزاب','سبأ','فاطر','يس','الصافات','ص','الزمر','غافر','فصلت','الشورى','الزخرف','الدخان',
+    'الجاثية','الأحقاف','محمد','الفتح','الحجرات','ق','الذاريات','الطور','النجم','القمر','الرحمن',
+    'الواقعة','الحديد','المجادلة','الحشر','الممتحنة','الصف','الجمعة','المنافقون','التغابن','الطلاق',
+    'التحريم','الملك','القلم','الحاقة','المعارج','نوح','الجن','المزمل','المدثر','القيامة','الإنسان',
+    'المرسلات','النبأ','النازعات','عبس','التكوير','الانفطار','المطففين','الانشقاق','البروج','الطارق',
+    'الأعلى','الغاشية','الفجر','البلد','الشمس','الليل','الضحى','الشرح','التين','العلق','القدر',
+    'البينة','الزلزلة','العاديات','القارعة','التكاثر','العصر','الهمزة','الفيل','قريش','الماعون',
+    'الكوثر','الكافرون','النصر','المسد','الإخلاص','الفلق','الناس'
+  ];
+  const NAHW_SHARF_TERMS = [
+    'الإعراب','النحو','الصرف','النحوي','الصرفي','الاسم','الفعل','الحرف','المبتدأ','الخبر',
+    'الفاعل','المفعول به','المفعول المطلق','المفعول لأجله','المفعول فيه','نائب الفاعل',
+    'الفاعل','المضاف إليه','النعت','الصفة','العطف','التوكيد','البدل','الحال','التمييز',
+    'الاستثناء','النداء','المنادى','المجرور','المرفوع','المنصوب','المجزوم','المبني',
+    'المعرب','الرفع','النصب','الجر','الجزم','الابتداء','الإضافة','التنوين','التثنية',
+    'الجمع','المفرد','جمع التكسير','جمع المذكر السالم','جمع المؤنث السالم','الفعل الماضي',
+    'الفعل المضارع','فعل الأمر','فعل ماض','فعل مضارع','فعل أمر','المصدر','اسم الفاعل',
+    'اسم المفعول','اسم التفضيل','اسم الإشارة','الاسم الموصول','اسم الشرط','اسم الاستفهام',
+    'حروف الجر','حروف النصب','حروف الجزم','حروف العطف','حروف العلة','حروف الزيادة',
+    'الميزان الصرفي','وزن','صيغة','باب','الجذر','المجرد','المزيد','الصحيح','المعتل',
+    'المثال','الأجوف','الناقص','اللفيف','الإعلال','الإبدال','الإدغام','التصريف','اشتقاق',
+    'عامل','معمول','متعلق','جملة اسمية','جملة فعلية','شبه الجملة','خبر مقدم','مبتدأ مؤخر',
+    'مضاف','مضاف إليه','منصوب','مجرور','مرفوع','مجزوم'
+  ];
+  function protectArabicStudyText(source) {
+    let text = String(source || '');
+    const replacements = [];
+    const protect = value => {
+      if (!value || !/[\u0600-\u06FF]/.test(value)) return value;
+      const token = 'ZXQARKEEP' + String(replacements.length).padStart(4, '0') + 'QXZ';
+      replacements.push([token, value]);
+      return token;
+    };
+    // Nama surah: lindungi nama setelah kata سورة, tanpa mengunci kalimat sekitarnya.
+    const arabicFlexPattern = value => Array.from(value).map(ch => {
+      if (/\s/.test(ch)) return '\\s+';
+      const escaped = ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return escaped + '[\\u064B-\\u065F\\u0670\\u0640]*';
+    }).join('');
+    const surahAlternation = SURAH_NAMES_AR.slice().sort((a,b)=>b.length-a.length)
+      .map(arabicFlexPattern).join('|');
+    const surahRe = new RegExp('(?<=سورة\\s)(?:' + surahAlternation + ')(?=\\s|[،,:؛.؟!?)]|$)', 'g');
+    text = text.replace(surahRe, m => protect(m));
+
+    // Kenali blok pembahasan nahwu/sharaf, termasuk teks yang berharakat.
+    const grammarProbe = String(source || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '');
+    const grammarContext = /(?:النحو|الصرف|الإعراب|إعراب|الميزان الصرفي|التصريف|حروف الجر|المبتدأ|الخبر|الفاعل|المفعول|منصوب|مرفوع|مجرور|مجزوم|اسم الفاعل|اسم المفعول|الفعل الماضي|الفعل المضارع)/.test(grammarProbe);
+    if (grammarContext) {
+      // Istilah teknis hanya dikunci bila konteksnya memang pelajaran nahwu/sharaf,
+      // agar kata umum seperti الاسم atau الفعل tetap diterjemahkan pada hadis biasa.
+      const technicalAlternation = NAHW_SHARF_TERMS.slice().sort((a,b)=>b.length-a.length)
+        .map(arabicFlexPattern).join('|');
+      const technicalRe = new RegExp('(?<![\u0621-\u064A])(?:' + technicalAlternation + ')(?![\u0621-\u064A])', 'g');
+      text = text.replace(technicalRe, m => protect(m));
+      const quoteRe = /([«“"])([\u0600-\u06FF][\u0600-\u06FF\s،؛:,.!?؟ـًٌٍَُِّْٰ]*)[»”"]/g;
+      text = text.replace(quoteRe, (whole, open, inside) => open + protect(inside) + whole.slice(open.length + inside.length, whole.length));
+      // Contoh sesudah penanda seperti مثل / نحو / قولنا juga dipertahankan
+      // sampai tanda baca, maksimal 5 kata agar tidak mengunci satu paragraf.
+      const exampleRe = /((?:مثل|نحو|كقولنا|قولنا|مثاله|مثال ذلك)\s+)([\u0600-\u06FF][\u0600-\u06FF\sـًٌٍَُِّْٰ]{0,100})/g;
+      text = text.replace(exampleRe, (whole, lead, sample) => {
+        const words = sample.trim().split(/\s+/);
+        const kept = words.slice(0, 5).join(' ');
+        const rest = words.slice(5).join(' ');
+        return lead + protect(kept) + (rest ? ' ' + rest : '');
+      });
+    }
+    return { text, restore(value) {
+      let out = String(value || '');
+      replacements.forEach(([token, original]) => {
+        const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        out = out.replace(new RegExp(escaped, 'g'), original);
+      });
+      return out;
+    }};
+  }
+
   async function patchTranslate(text, cacheKey, session) {
     if (!text) return '';
     if (cacheTerjemahan[cacheKey]) {
@@ -368,11 +451,13 @@
     activeController = controller;
     let result = '';
     try {
+      const protectedText = protectArabicStudyText(text);
       try {
-        result = await patchTranslateOne(text, engine, controller.signal);
+        result = await patchTranslateOne(protectedText.text, engine, controller.signal);
         if (aiEnabled()) {
-          result = await aiReviseTranslation(text, result, controller.signal);
+          result = await aiReviseTranslation(protectedText.text, result, controller.signal);
         }
+        result = protectedText.restore(result);
       } catch (err) {
         if (err && err.name === 'AbortError') throw err;
         const status = err && err.status;
@@ -380,8 +465,10 @@
           status === 400 || status === 401 || status === 403 || status === 404 || status === 413 || status === 429;
         if (!permanent && session === patchSession) {
           await patchDelay(1200);
-          result = await patchTranslateOne(text, engine, controller.signal);
-          if (aiEnabled()) result = await aiReviseTranslation(text, result, controller.signal);
+          const protectedText = protectArabicStudyText(text);
+          result = await patchTranslateOne(protectedText.text, engine, controller.signal);
+          if (aiEnabled()) result = await aiReviseTranslation(protectedText.text, result, controller.signal);
+          result = protectedText.restore(result);
         } else {
           throw err;
         }
