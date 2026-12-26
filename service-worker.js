@@ -1,9 +1,9 @@
 /* PWA shell cache. Data kitab dan cache terjemahan tetap dikelola IndexedDB aplikasi. */
-const CACHE_NAME = 'perpustakaan-salaf-shell-v10.73';
+const CACHE_NAME = 'perpustakaan-salaf-shell-v10.72';
 const APP_SHELL = [
   './', './index.html', './manifest.json',
-  './css/style.css', './Images/splash-books.jpg',
-  './js/app-core.js', './ui-v10.73.js', './js/translation-enhancements.js', './js/arabic-context.js',
+  './css/style.css', './images/splash-books.jpg',
+  './js/app-core.js', './js/translation-enhancements.js', './js/arabic-context.js',
   './data/glossary.js', './data/context-rules.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
 ];
