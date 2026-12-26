@@ -37,11 +37,14 @@
     .v1073-screen-head{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:4px 0 10px;border-bottom:1px solid var(--border,#ddd)}
     .v1073-screen-head h2{flex:1;margin:0;font-size:19px;color:var(--header,#2c3e50)}
     .v1073-back{width:auto;margin:0;padding:9px 13px;border-radius:8px;background:#6c757d;color:#fff;font-size:13px}
-    #v1073AboutPage{color:var(--text,#333)}
-    #v1073AboutPage .v1073-about-copy{max-width:720px;margin:18px auto;padding:18px;border-radius:12px;background:var(--card-bg,#fff);line-height:1.7}
+    #v1073AboutPage{color:#202124!important;background:#f3f4f6!important}
+    #v1073AboutPage .v1073-screen-head h2{color:#172554!important}
+    #v1073AboutPage .v1073-about-copy{max-width:720px;margin:18px auto;padding:20px;border:1px solid #d1d5db;border-radius:12px;background:#fff!important;color:#202124!important;line-height:1.75;box-shadow:0 2px 10px #00000012}
+    #v1073AboutPage .v1073-about-copy h3,#v1073AboutPage .v1073-about-copy p{color:#202124!important}
     #v1073HomeTop{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:0 0 12px}
     #v1073HomeTop button{width:auto;flex:1;margin:0;padding:12px 8px;font-size:14px}
     #screenHome>h2{margin:8px 0 14px;text-align:center}
+    #screenHome>#savedKitabCard{display:block!important}
     #screenHome .home-main-tabs,#screenHome #mainPaneSettings,#screenHome #mainPaneBooks{display:none!important}
     #v1073SearchPage #globalDownloaderCard,#v1073SearchPage #savedKitabCard{display:block}
     #v1073SearchPage #savedKitabCard{margin-top:18px}
@@ -79,15 +82,20 @@
   if (settingsCard) settingsPage.appendChild(settingsCard);
   if (downloaderCard) searchPage.appendChild(downloaderCard);
   if (savedCard) {
-    savedCard.id = 'savedKitabCard';
-    const h = savedCard.querySelector('h3'); if (h) h.textContent = '📚 Daftar Kitab Tersimpan';
-    const note = document.createElement('p'); note.className = 'v1073-list-note'; note.textContent = 'Daftar kitab tersimpan pada perangkat ini. Ketuk nama kitab untuk membacanya; gunakan tombol pada kolom untuk mengunduh TXT, mengubah kategori, atau menghapus.';
-    const oldList = $('kitabListContainer');
+    // Daftar kitab asli tetap di halaman utama agar kitab bisa langsung dibuka.
+    // Halaman Cari & Unduh mendapat tabel ringkas terpisah.
+    const searchSavedCard = document.createElement('div');
+    searchSavedCard.id = 'savedKitabCard';
+    searchSavedCard.className = 'card';
+    const title = document.createElement('h3');
+    title.textContent = '📚 Daftar Kitab Tersimpan';
+    searchSavedCard.appendChild(title);
+    const note = document.createElement('p'); note.className = 'v1073-list-note';
+    note.textContent = 'Daftar kitab tersimpan pada perangkat ini. Ketuk nama kitab untuk membacanya; gunakan tombol untuk mengunduh TXT, mengubah kategori, atau menghapus.';
     const tableWrap = document.createElement('div'); tableWrap.id = 'v1073StoredTableWrap'; tableWrap.style.cssText = 'overflow-x:auto;width:100%;';
     tableWrap.innerHTML = '<table id="v1073StoredTable" style="width:100%;border-collapse:collapse;font-size:12px;min-width:420px;"><thead><tr><th style="padding:9px;border:1px solid var(--border,#ddd)">Unduh</th><th style="padding:9px;border:1px solid var(--border,#ddd)">Nama Kitab</th><th style="padding:9px;border:1px solid var(--border,#ddd)">Kategori</th><th style="padding:9px;border:1px solid var(--border,#ddd)">Hapus</th></tr></thead><tbody id="v1073StoredTableBody"><tr><td colspan="4" style="padding:12px;text-align:center">Memuat daftar kitab…</td></tr></tbody></table>';
-    if (oldList) oldList.style.display = 'none';
-    savedCard.insertBefore(note, oldList); savedCard.insertBefore(tableWrap, oldList);
-    searchPage.appendChild(savedCard);
+    searchSavedCard.append(note, tableWrap);
+    searchPage.appendChild(searchSavedCard);
   }
 
   const homeTop = document.createElement('div'); homeTop.id = 'v1073HomeTop';
@@ -112,6 +120,7 @@
   }
   function showFront(push = true) {
     hideScreens(); front.style.display = 'flex'; current = 'front'; readerActive = false;
+    document.body.classList.add('app-ready');
     if (push) history.pushState({v1073:'front'}, '', location.href);
     window.scrollTo(0,0);
   }
@@ -142,7 +151,7 @@
     finally { if(db) db.close(); }
   }
   function showHome(push = true) {
-    hideScreens(); home.style.display = 'block'; current = 'home'; readerActive = false;
+    hideScreens(); document.body.classList.add('app-ready'); home.style.display = 'block'; current = 'home'; readerActive = false;
     document.body.classList.remove('v1073-menu-open');
     nav?.classList.add('v1073-hidden');
     if (push) history.pushState({v1073:'home'}, '', location.href);
@@ -155,12 +164,16 @@
     if (current === 'home') { showFront(); return; }
     if (current === 'reading') { showHome(); return; }
     if (current === 'front') {
-      if (confirm('Keluar dari aplikasi?')) { try { window.close(); } catch (_) {} }
+      // Pada PWA/tab yang dibuka langsung, browser tidak mengizinkan halaman menutup dirinya.
+      // Biarkan tombol Back perangkat menutup aplikasi secara normal tanpa dialog situs.
+      return;
     }
   }
   $('v1073About').addEventListener('click', () => showScreen('about', aboutPage));
   $('v1073Enter').addEventListener('click', () => showHome());
-  $('v1073Exit').addEventListener('click', () => { if (confirm('Keluar dari aplikasi?')) { window.close(); } });
+  $('v1073Exit').addEventListener('click', () => {
+    alert('Untuk keluar, gunakan tombol Kembali pada HP. Browser tidak mengizinkan aplikasi menutup dirinya sendiri.');
+  });
   $('v1073HomeSettings').addEventListener('click', () => showScreen('settings', settingsPage));
   $('v1073HomeSearch').addEventListener('click', () => showScreen('search', searchPage));
 
@@ -178,13 +191,14 @@
       return result;
     };
   }
-  // Back fisik Android/browser: satu tingkat sesuai layar, tanpa mengganggu Back/Forward isi kitab.
+  // Satu entri awal untuk menangkap Back pertama; jangan membuat perangkap history
+  // berulang yang memunculkan dialog/peringatan saat pengguna keluar dari front page.
   history.replaceState({v1073:'front'}, '', location.href);
   history.pushState({v1073:'front-guard'}, '', location.href);
   window.addEventListener('popstate', function () {
-    if (current === 'reading') return; // pembaca tetap ditangani app-core
+    if (current === 'reading') return; // navigasi isi kitab tetap milik app-core
+    if (current === 'front') return;   // biarkan Android/browser menutup PWA/tab secara normal
     goBack();
-    history.pushState({v1073:current}, '', location.href);
   });
   // Menangkap tombol Back di bilah navigasi saat sedang berada pada menu.
   const appBack = $('appNavBack');
